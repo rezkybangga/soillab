@@ -1,6 +1,9 @@
 @php
     $initialMetrics = app(\App\Services\SystemMetricsService::class)->getMetrics();
     $user = auth()->user();
+    $pendingStudentCount = $user && $user->canManageLabData()
+        ? \App\Models\User::where('approval_status', 'pending')->count()
+        : 0;
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -236,9 +239,12 @@
             <a class="nav-link {{ request()->routeIs('notes.*') ? 'active' : '' }}" href="{{ route('notes.index') }}">
                 <i class="bi bi-sticky-fill"></i> Catatan Pengguna
             </a>
-            @if($user && $user->isAdmin())
-            <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                <i class="bi bi-people-fill"></i> Manajemen Pengguna
+            @if($user && $user->canManageLabData())
+            <a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }} d-flex justify-content-between align-items-center" href="{{ route('users.index') }}">
+                <span><i class="bi bi-people-fill me-2"></i>Pengguna &amp; Approval</span>
+                @if($pendingStudentCount > 0)
+                    <span class="badge bg-danger rounded-pill">{{ $pendingStudentCount }}</span>
+                @endif
             </a>
             @endif
         </nav>
@@ -390,8 +396,13 @@
             <a class="nav-link" href="{{ route('chemicals.index') }}"><i class="bi bi-flask"></i> Stok Bahan Kimia</a>
             <a class="nav-link" href="{{ route('parameters.index') }}"><i class="bi bi-sliders"></i> Parameter & Tarif</a>
             <a class="nav-link" href="{{ route('notes.index') }}"><i class="bi bi-sticky-fill"></i> Catatan Pengguna</a>
-            @if($user && $user->isAdmin())
-            <a class="nav-link" href="{{ route('users.index') }}"><i class="bi bi-people-fill"></i> Manajemen Pengguna</a>
+            @if($user && $user->canManageLabData())
+            <a class="nav-link" href="{{ route('users.index') }}">
+                <i class="bi bi-people-fill"></i> Pengguna &amp; Approval
+                @if($pendingStudentCount > 0)
+                    <span class="badge bg-danger ms-1">{{ $pendingStudentCount }}</span>
+                @endif
+            </a>
             @endif
         </nav>
     </div>

@@ -49,6 +49,7 @@
                             <td class="font-mono fw-bold text-success">{{ $reg->registration_code }}</td>
                             <td>
                                 <div class="fw-semibold">{{ $reg->student_name }} <span class="text-muted small">({{ $reg->student_nim }})</span></div>
+                                <div class="small text-success fw-semibold">{{ $reg->university }} &middot; {{ $reg->prodi }}</div>
                                 <div class="small text-muted">{{ mb_strimwidth($reg->research_title, 0, 65, '...') }}</div>
                             </td>
                             <td class="small">

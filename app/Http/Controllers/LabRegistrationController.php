@@ -34,6 +34,8 @@ class LabRegistrationController extends Controller
             'student_name' => ['required', 'string', 'max:255'],
             'student_nim' => ['required', 'string', 'max:40'],
             'prodi' => ['required', 'string', 'max:100'],
+            'institution_type' => ['required', 'in:unej,other'],
+            'university_other' => ['required_if:institution_type,other', 'nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
             'research_title' => ['required', 'string', 'max:255'],
             'supervisor_name' => ['required', 'string', 'max:255'],
@@ -51,12 +53,17 @@ class LabRegistrationController extends Controller
             $code = 'SL-' . date('Y') . '-' . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
         }
 
+        $university = $data['institution_type'] === 'other'
+            ? trim((string) $data['university_other'])
+            : 'Universitas Jember';
+
         $registration = LabRegistration::create([
             'registration_code' => $code,
             'user_id' => Auth::id(),
             'student_name' => $data['student_name'],
             'student_nim' => $data['student_nim'],
             'prodi' => $data['prodi'],
+            'university' => $university,
             'phone' => $data['phone'] ?? null,
             'research_title' => $data['research_title'],
             'supervisor_name' => $data['supervisor_name'],
@@ -90,6 +97,7 @@ class LabRegistrationController extends Controller
             'rejector',
             'items.parameter',
             'items.tester',
+            'chemicalItems.chemical',
             'logbooks.user',
             'logbooks.chemical',
             'logbooks.verifier',

@@ -1,12 +1,65 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna')
-@section('header_title', 'Manajemen Pengguna & Hak Akses')
-@section('header_subtitle', 'Kelola akun Admin, PLP, Kepala Lab, Ketua Program Studi, Bendahara, dan Mahasiswa')
+@section('title', 'Pengguna & Approval Akun')
+@section('header_title', 'Manajemen Pengguna & Approval Akun Mahasiswa')
+@section('header_subtitle', 'Setujui pendaftaran akun mahasiswa baru (Admin/PLP) serta kelola hak akses pengguna')
 
 @section('content')
+@if($pendingUsers->isNotEmpty())
+<div class="card border-warning mb-4 shadow-sm">
+    <div class="card-header bg-warning bg-opacity-15 text-dark d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-person-check-fill text-warning me-2"></i>Akun Mahasiswa Menunggu Persetujuan ({{ $pendingUsers->count() }})</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Nama &amp; NIM</th>
+                    <th>Username / Email</th>
+                    <th>Universitas / Instansi &amp; Prodi</th>
+                    <th>Tanggal Daftar</th>
+                    <th class="text-end">Persetujuan (Approve)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($pendingUsers as $pu)
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ $pu->name }}</div>
+                            <small class="text-muted">NIM: {{ $pu->nim_nip ?? '-' }} &middot; HP: {{ $pu->phone ?? '-' }}</small>
+                        </td>
+                        <td>
+                            <div class="font-mono fw-semibold">{{ $pu->username }}</div>
+                            <small class="text-muted">{{ $pu->email }}</small>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-success">{{ $pu->university }}</div>
+                            <small class="text-muted">{{ $pu->prodi }}</small>
+                        </td>
+                        <td>{{ $pu->created_at?->format('d/m/Y H:i') }} WIB</td>
+                        <td class="text-end text-nowrap">
+                            <form method="POST" action="{{ route('users.approve', $pu) }}" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                                    <i class="bi bi-check-circle me-1"></i> Setujui (Approve)
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('users.reject', $pu) }}" class="d-inline" onsubmit="return confirm('Tolak akun {{ $pu->name }}?')">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Tolak</button>
+                            </form>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+@if(auth()->user()?->isAdmin())
 <div class="card mb-4">
-    <div class="card-header"><i class="bi bi-person-plus-fill text-success me-2"></i>Tambah Pengguna Baru</div>
+    <div class="card-header"><i class="bi bi-person-plus-fill text-success me-2"></i>Tambah Pengguna Baru (Admin)</div>
     <div class="card-body">
         <form method="POST" action="{{ route('users.store') }}" class="row g-2 align-items-end">
             @csrf
@@ -34,15 +87,19 @@
                 <label class="form-label small fw-semibold">Password</label>
                 <input type="password" name="password" class="form-control form-control-sm" required>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">NIM / NIP</label>
                 <input type="text" name="nim_nip" class="form-control form-control-sm">
             </div>
             <div class="col-md-3">
+                <label class="form-label small fw-semibold">Universitas / Instansi</label>
+                <input type="text" name="university" class="form-control form-control-sm" value="Universitas Jember">
+            </div>
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">Program Studi</label>
                 <input type="text" name="prodi" class="form-control form-control-sm" value="Ilmu Tanah" required>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">No. HP</label>
                 <input type="text" name="phone" class="form-control form-control-sm">
             </div>
@@ -52,6 +109,7 @@
         </form>
     </div>
 </div>
+@endif
 
 <div class="card">
     <div class="table-responsive">
@@ -59,11 +117,11 @@
             <thead>
                 <tr>
                     <th>Nama &amp; NIM/NIP</th>
-                    <th>Username</th>
-                    <th>Email</th>
+                    <th>Universitas &amp; Prodi</th>
+                    <th>Username / Email</th>
                     <th>Role</th>
-                    <th>Login Terakhir</th>
-                    <th>Status</th>
+                    <th>Status Approval</th>
+                    <th>Status Akun</th>
                     <th class="text-end">Aksi</th>
                 </tr>
             </thead>
@@ -72,16 +130,35 @@
                     <tr>
                         <td>
                             <div class="fw-semibold">{{ $u->name }}</div>
-                            <small class="text-muted">{{ $u->nim_nip ?? '-' }} &middot; {{ $u->prodi }}</small>
+                            <small class="text-muted">{{ $u->nim_nip ?? '-' }}</small>
                         </td>
-                        <td class="font-mono fw-bold">{{ $u->username }}</td>
-                        <td>{{ $u->email }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ $u->university }}</div>
+                            <small class="text-muted">{{ $u->prodi }}</small>
+                        </td>
+                        <td>
+                            <div class="font-mono fw-bold">{{ $u->username }}</div>
+                            <small class="text-muted">{{ $u->email }}</small>
+                        </td>
                         <td><span class="badge bg-success bg-opacity-15 text-success">{{ $u->roleLabel() }}</span></td>
-                        <td>{{ $u->last_login_at?->format('d/m/Y H:i') ?? 'Belum pernah' }}</td>
+                        <td>
+                            @if($u->approval_status === 'approved')
+                                <span class="badge bg-success">Disetujui</span>
+                            @elseif($u->approval_status === 'pending')
+                                <span class="badge bg-warning text-dark">Menunggu Approval</span>
+                            @else
+                                <span class="badge bg-danger">Ditolak</span>
+                            @endif
+                        </td>
                         <td><span class="badge {{ $u->is_active ? 'bg-success' : 'bg-danger' }}">{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
-                        <td class="text-end">
-                            @if($u->id !== auth()->id())
-                                <form method="POST" action="{{ route('users.toggle', $u) }}">
+                        <td class="text-end text-nowrap">
+                            @if($u->approval_status === 'pending')
+                                <form method="POST" action="{{ route('users.approve', $u) }}" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm btn-success py-0">Approve</button>
+                                </form>
+                            @elseif(auth()->user()?->isAdmin() && $u->id !== auth()->id())
+                                <form method="POST" action="{{ route('users.toggle', $u) }}" class="d-inline">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-secondary py-0">
                                         {{ $u->is_active ? 'Nonaktifkan' : 'Aktifkan' }}

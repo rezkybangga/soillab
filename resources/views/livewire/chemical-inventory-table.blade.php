@@ -1,3 +1,4 @@
+@php $canManage = auth()->user()?->canManageLabData(); @endphp
 <div>
     <div class="row g-3 mb-3">
         <div class="col-md-4">
@@ -17,15 +18,21 @@
             </div>
         </div>
         <div class="col-md-4 d-flex align-items-center justify-content-md-end gap-2">
-            <a href="{{ route('chemicals.logs') }}" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-clock-history me-1"></i> Riwayat Mutasi
-            </a>
-            <a href="{{ route('chemicals.export.excel') }}" class="btn btn-outline-success btn-sm">
-                <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
-            </a>
-            <a href="{{ route('chemicals.create') }}" class="btn btn-soil btn-sm">
-                <i class="bi bi-plus-circle me-1"></i> Tambah Bahan
-            </a>
+            @if($canManage)
+                <a href="{{ route('chemicals.logs') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-clock-history me-1"></i> Riwayat Mutasi
+                </a>
+                <a href="{{ route('chemicals.export.excel') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
+                </a>
+                <a href="{{ route('chemicals.create') }}" class="btn btn-soil btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Tambah Bahan
+                </a>
+            @else
+                <span class="badge bg-light text-dark border py-2 px-3">
+                    <i class="bi bi-eye me-1 text-success"></i> Mode Lihat Stok (Mahasiswa)
+                </span>
+            @endif
         </div>
     </div>
 
@@ -60,7 +67,7 @@
         <div class="alert alert-success small py-2">{{ session('success') }}</div>
     @endif
 
-    @if($adjustId)
+    @if($adjustId && $canManage)
         <div class="card border-primary mb-3 shadow-sm">
             <div class="card-header bg-primary bg-opacity-10 d-flex justify-content-between align-items-center">
                 <span class="fw-bold text-primary">
@@ -111,7 +118,9 @@
                         <th>Harga / Satuan</th>
                         <th>Total Nilai</th>
                         <th>Lokasi &amp; Exp</th>
-                        <th class="text-end">Aksi</th>
+                        @if($canManage)
+                            <th class="text-end">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -136,11 +145,13 @@
                                 <div>{{ $chem->storage_location ?? '-' }}</div>
                                 <small class="text-muted">Exp: {{ optional($chem->expired_at)->format('d/m/Y') ?? '-' }}</small>
                             </td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" wire:click="openAdjust({{ $chem->id }}, 'in')" class="btn btn-sm btn-outline-success" title="Tambah Stok">+</button>
-                                <button type="button" wire:click="openAdjust({{ $chem->id }}, 'out')" class="btn btn-sm btn-outline-warning" title="Kurangi Stok">-</button>
-                                <a href="{{ route('chemicals.edit', $chem) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                            </td>
+                            @if($canManage)
+                                <td class="text-end text-nowrap">
+                                    <button type="button" wire:click="openAdjust({{ $chem->id }}, 'in')" class="btn btn-sm btn-outline-success" title="Tambah Stok">+</button>
+                                    <button type="button" wire:click="openAdjust({{ $chem->id }}, 'out')" class="btn btn-sm btn-outline-warning" title="Kurangi Stok">-</button>
+                                    <a href="{{ route('chemicals.edit', $chem) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr><td colspan="9" class="text-center text-muted py-4">Tidak ada bahan kimia ditemukan.</td></tr>

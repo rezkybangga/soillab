@@ -43,6 +43,7 @@ class RegistrationTable extends Component
                 $q->where('registration_code', 'like', $term)
                     ->orWhere('student_name', 'like', $term)
                     ->orWhere('student_nim', 'like', $term)
+                    ->orWhere('university', 'like', $term)
                     ->orWhere('research_title', 'like', $term)
                     ->orWhere('sample_type', 'like', $term);
             });

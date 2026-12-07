@@ -72,11 +72,13 @@ class SoilLabWorkflowTest extends TestCase
         $chemical = Chemical::where('code', 'CHM-008')->firstOrFail();
         $initialChemStock = (float) $chemical->stock_qty;
 
-        // 1. Mahasiswa daftar
+        // 1. Mahasiswa daftar (dari Universitas luar)
         $this->actingAs($mhs)->post('/registrations', [
             'student_name' => $mhs->name,
             'student_nim' => '210301001',
             'prodi' => 'Ilmu Tanah',
+            'institution_type' => 'other',
+            'university_other' => 'Universitas Brawijaya',
             'phone' => '081311112222',
             'research_title' => 'Pengujian pH Tanah Gambut Rawa',
             'supervisor_name' => 'Dr. Ir. Ahmad Fauzi',
@@ -89,6 +91,7 @@ class SoilLabWorkflowTest extends TestCase
 
         $reg = LabRegistration::where('research_title', 'Pengujian pH Tanah Gambut Rawa')->firstOrFail();
         $this->assertSame('pending_plp', $reg->status);
+        $this->assertSame('Universitas Brawijaya', $reg->university);
 
         // 2. Approve PLP
         $this->actingAs($plp)->post("/registrations/{$reg->id}/approve-plp", [
@@ -104,7 +107,7 @@ class SoilLabWorkflowTest extends TestCase
         $reg->refresh();
         $this->assertSame('approved_for_form', $reg->status);
 
-        // 4. Isi FORM Analisis via Livewire (otomatis masuk in_lab & terbit Invoice Prodi)
+        // 4. Isi FORM Analisis + pilih bahan kimia dari stok via Livewire (otomatis hitung & terbit Invoice Prodi)
         $this->actingAs($mhs);
         Livewire::test(AnalysisFormBuilder::class, ['registration' => $reg])
             ->set('rows', [[
@@ -114,14 +117,19 @@ class SoilLabWorkflowTest extends TestCase
                 'unit_price' => (float) $param->price,
                 'notes' => '',
             ]])
-            ->set('chemicalFee', 25000)
+            ->call('addChemicalRow')
+            ->set('chemicalRows.0.chemical_id', (string) $chemical->id)
+            ->set('chemicalRows.0.quantity', 5)
             ->call('saveForm')
             ->assertHasNoErrors();
 
         $reg->refresh();
+        $expectedChemFee = 5 * (float) $chemical->unit_price;
         $this->assertSame('in_lab', $reg->status);
         $this->assertNotNull($reg->invoice);
-        $this->assertEquals(4 * (float) $param->price + 25000, (float) $reg->invoice->total_amount);
+        $this->assertEquals(1, $reg->chemicalItems()->count());
+        $this->assertEquals($expectedChemFee, (float) $reg->invoice->chemical_fee);
+        $this->assertEquals(4 * (float) $param->price + $expectedChemFee, (float) $reg->invoice->total_amount);
 
         // 5. Wajib mengisi Logbook (otomatis potong stok kimia)
         $this->actingAs($mhs)->post('/logbooks', [
@@ -267,5 +275,138 @@ class SoilLabWorkflowTest extends TestCase
         ])->assertRedirect();
 
         $this->assertTrue(UserNote::where('title', 'Catatan Uji Lab')->exists());
+    }
+
+    public function test_student_registration_requires_admin_or_plp_approval_before_login(): void
+    {
+        // Mahasiswa luar UNEJ mendaftar akun baru
+        $this->post('/register', [
+            'name' => 'Bima Sakti',
+            'username' => 'bima_ugm',
+            'email' => 'bima@ugm.ac.id',
+            'nim_nip' => '22009911',
+            'institution_type' => 'other',
+            'university_other' => 'Universitas Gadjah Mada',
+            'prodi' => 'Ilmu Tanah',
+            'phone' => '081299998888',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertRedirect('/login');
+
+        $this->assertGuest();
+
+        $newUser = User::where('username', 'bima_ugm')->firstOrFail();
+        $this->assertSame('pending', $newUser->approval_status);
+        $this->assertFalse($newUser->is_active);
+        $this->assertSame('Universitas Gadjah Mada', $newUser->university);
+
+        // Belum di-approve -> login gagal
+        $this->post('/login', [
+            'login' => 'bima_ugm',
+            'password' => 'rahasia123',
+        ])->assertSessionHasErrors('login');
+        $this->assertGuest();
+
+        // Approve oleh PLP (bisa juga oleh Admin)
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $this->actingAs($plp)->post("/users/{$newUser->id}/approve")->assertRedirect();
+        $this->post('/logout');
+
+        $newUser->refresh();
+        $this->assertSame('approved', $newUser->approval_status);
+        $this->assertTrue($newUser->is_active);
+
+        // Setelah di-approve -> mahasiswa bisa login
+        $this->post('/login', [
+            'login' => 'bima_ugm',
+            'password' => 'rahasia123',
+        ])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($newUser);
+    }
+
+    public function test_chemical_role_permissions_mahasiswa_readonly_plp_and_admin_can_crud(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $chem = Chemical::firstOrFail();
+
+        // Mahasiswa hanya bisa view
+        $this->actingAs($mhs)->get('/chemicals')->assertOk()
+            ->assertSee('Mode Lihat Stok (Mahasiswa)')
+            ->assertDontSee('Tambah Bahan');
+        $this->actingAs($mhs)->get('/chemicals/create')->assertForbidden();
+        $this->actingAs($mhs)->post('/chemicals', ['code' => 'X1'])->assertForbidden();
+        $this->actingAs($mhs)->get("/chemicals/{$chem->id}/edit")->assertForbidden();
+        $this->actingAs($mhs)->delete("/chemicals/{$chem->id}")->assertForbidden();
+
+        // PLP dapat tambah bahan & kurangi stok
+        $this->actingAs($plp)->post('/chemicals', [
+            'code' => 'CHM-PLP-01',
+            'name' => 'Reagen PLP Test',
+            'formula' => 'KOH',
+            'category' => 'Basa Kuat',
+            'stock_qty' => 200,
+            'min_stock' => 50,
+            'unit' => 'gram',
+            'unit_price' => 1100,
+        ])->assertRedirect('/chemicals');
+
+        $plpChem = Chemical::where('code', 'CHM-PLP-01')->firstOrFail();
+        Livewire::actingAs($plp)->test(ChemicalInventoryTable::class)
+            ->call('openAdjust', $plpChem->id, 'out')
+            ->set('adjustQty', '30')
+            ->call('saveAdjust')
+            ->assertHasNoErrors();
+
+        $this->assertEquals(170, (float) $plpChem->fresh()->stock_qty);
+
+        // Mahasiswa tidak bisa mutasi stok via Livewire
+        Livewire::actingAs($mhs)->test(ChemicalInventoryTable::class)
+            ->call('openAdjust', $chem->id, 'out')
+            ->assertForbidden();
+    }
+
+    public function test_analysis_parameters_crud_for_admin_and_plp(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $plp = User::where('username', 'plp')->firstOrFail();
+
+        // Mahasiswa tidak boleh tambah/edit/hapus parameter
+        $this->actingAs($mhs)->post('/parameters', ['code' => 'NO'])->assertForbidden();
+
+        // PLP tambah parameter baru
+        $this->actingAs($plp)->post('/parameters', [
+            'code' => 'SL-DHL',
+            'name' => 'Daya Hantar Listrik',
+            'method' => 'EC Meter 1:5',
+            'unit' => 'dS/m',
+            'price' => 40000,
+            'estimated_days' => 2,
+        ])->assertRedirect();
+
+        $param = AnalysisParameter::where('code', 'SL-DHL')->firstOrFail();
+
+        // PLP edit parameter
+        $this->actingAs($plp)->put("/parameters/{$param->id}", [
+            'code' => 'SL-DHL',
+            'name' => 'Daya Hantar Listrik (EC)',
+            'method' => 'EC Meter 1:5',
+            'unit' => 'dS/m',
+            'price' => 45000,
+            'estimated_days' => 2,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertSame('Daya Hantar Listrik (EC)', $param->fresh()->name);
+        $this->assertEquals(45000, (float) $param->fresh()->price);
+
+        // PLP delete parameter yang belum dipakai
+        $this->actingAs($plp)->delete("/parameters/{$param->id}")->assertRedirect();
+        $this->assertNull(AnalysisParameter::find($param->id));
+
+        // Parameter yang sudah dipakai di FORM Analisis tidak boleh terhapus
+        $usedParam = AnalysisParameter::where('code', 'SL-PH')->firstOrFail();
+        $this->actingAs($plp)->delete("/parameters/{$usedParam->id}")->assertRedirect();
+        $this->assertNotNull(AnalysisParameter::find($usedParam->id));
     }
 }

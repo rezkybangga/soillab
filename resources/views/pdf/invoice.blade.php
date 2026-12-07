@@ -35,7 +35,7 @@
             <td style="width: 55%; vertical-align: top;">
                 <strong>Ditagihkan Kepada Mahasiswa:</strong><br>
                 {{ $invoice->registration?->student_name }}<br>
-                NIM: {{ $invoice->registration?->student_nim }} ({{ $invoice->registration?->prodi }})<br>
+                NIM: {{ $invoice->registration?->student_nim }} ({{ $invoice->registration?->prodi }} — {{ $invoice->registration?->university }})<br>
                 Kode Registrasi: {{ $invoice->registration?->registration_code }}
             </td>
             <td style="width: 45%; vertical-align: top;" class="right">
@@ -49,6 +49,29 @@
     </table>
 
     @if($invoice->registration && $invoice->registration->items->isNotEmpty())
+    @if($invoice->registration && $invoice->registration->chemicalItems->isNotEmpty())
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>Bahan Kimia</th>
+                <th class="right">Qty</th>
+                <th class="right">Harga/Satuan</th>
+                <th class="right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($invoice->registration->chemicalItems as $cItem)
+                <tr>
+                    <td>{{ $cItem->chemical?->name }} ({{ $cItem->chemical?->code }})</td>
+                    <td class="right">{{ number_format((float)$cItem->quantity, 2, ',', '.') }} {{ $cItem->unit }}</td>
+                    <td class="right">Rp {{ number_format((float)$cItem->unit_price, 0, ',', '.') }}</td>
+                    <td class="right">Rp {{ number_format((float)$cItem->subtotal, 0, ',', '.') }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
+
     <table class="grid">
         <thead>
             <tr>
@@ -67,6 +90,29 @@
                     <td class="right">{{ $item->sample_quantity }}</td>
                     <td class="right">Rp {{ number_format((float)$item->unit_price, 0, ',', '.') }}</td>
                     <td class="right">Rp {{ number_format((float)$item->subtotal, 0, ',', '.') }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    @endif
+
+    @if($invoice->registration && $invoice->registration->chemicalItems->isNotEmpty())
+    <table class="grid">
+        <thead>
+            <tr>
+                <th>Bahan Kimia</th>
+                <th class="right">Qty</th>
+                <th class="right">Harga/Satuan</th>
+                <th class="right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($invoice->registration->chemicalItems as $cItem)
+                <tr>
+                    <td>{{ $cItem->chemical?->name }} ({{ $cItem->chemical?->code }})</td>
+                    <td class="right">{{ number_format((float)$cItem->quantity, 2, ',', '.') }} {{ $cItem->unit }}</td>
+                    <td class="right">Rp {{ number_format((float)$cItem->unit_price, 0, ',', '.') }}</td>
+                    <td class="right">Rp {{ number_format((float)$cItem->subtotal, 0, ',', '.') }}</td>
                 </tr>
             @endforeach
         </tbody>

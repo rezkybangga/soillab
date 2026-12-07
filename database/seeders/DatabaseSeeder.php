@@ -114,8 +114,10 @@ class DatabaseSeeder extends Seeder
                 'role' => 'mahasiswa',
                 'nim_nip' => '210301014',
                 'prodi' => 'Ilmu Tanah',
+                'university' => 'Universitas Jember',
                 'phone' => '081333334444',
                 'is_active' => true,
+                'approval_status' => 'approved',
                 'password' => $password,
             ]
         );

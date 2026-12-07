@@ -63,6 +63,7 @@ class LabRegistration extends Model
         'student_name',
         'student_nim',
         'prodi',
+        'university',
         'phone',
         'research_title',
         'supervisor_name',
@@ -168,6 +169,11 @@ class LabRegistration extends Model
     public function items(): HasMany
     {
         return $this->hasMany(AnalysisFormItem::class);
+    }
+
+    public function chemicalItems(): HasMany
+    {
+        return $this->hasMany(AnalysisChemicalItem::class);
     }
 
     public function logbooks(): HasMany

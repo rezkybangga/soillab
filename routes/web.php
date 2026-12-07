@@ -93,6 +93,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/parameters', [AnalysisParameterController::class, 'index'])->name('parameters.index');
     Route::post('/parameters', [AnalysisParameterController::class, 'store'])->name('parameters.store');
     Route::put('/parameters/{parameter}', [AnalysisParameterController::class, 'update'])->name('parameters.update');
+    Route::delete('/parameters/{parameter}', [AnalysisParameterController::class, 'destroy'])->name('parameters.destroy');
 
     // Catatan Pengguna
     Route::get('/notes', [UserNoteController::class, 'index'])->name('notes.index');
@@ -100,8 +101,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/notes/{note}/pin', [UserNoteController::class, 'togglePin'])->name('notes.pin');
     Route::delete('/notes/{note}', [UserNoteController::class, 'destroy'])->name('notes.destroy');
 
-    // Manajemen Pengguna (Admin)
+    // Manajemen Pengguna & Approval Akun (Admin / PLP)
     Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
     Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+    Route::post('/users/{user}/approve', [UserManagementController::class, 'approve'])->name('users.approve');
+    Route::post('/users/{user}/reject', [UserManagementController::class, 'reject'])->name('users.reject');
     Route::post('/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('users.toggle');
 });

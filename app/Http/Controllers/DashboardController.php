@@ -8,6 +8,7 @@ use App\Models\EquipmentReport;
 use App\Models\Invoice;
 use App\Models\LabLogbook;
 use App\Models\LabRegistration;
+use App\Models\User;
 use App\Models\UserNote;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -80,6 +81,7 @@ class DashboardController extends Controller
 
         $pendingEquipmentCount = EquipmentReport::where('verification_status', 'pending')->count();
         $pendingClearanceCount = ClearanceForm::where('status', '!=', 'approved')->count();
+        $pendingStudentAccountsCount = User::where('approval_status', 'pending')->count();
 
         return view('dashboard', compact(
             'totalRegistrations',
@@ -98,6 +100,7 @@ class DashboardController extends Controller
             'statusChartData',
             'pendingEquipmentCount',
             'pendingClearanceCount',
+            'pendingStudentAccountsCount',
             'allChemicals'
         ));
     }

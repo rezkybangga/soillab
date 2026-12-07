@@ -45,6 +45,10 @@ class ChemicalInventoryTable extends Component
 
     public function openAdjust(int $id, string $type = 'in'): void
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Mahasiswa hanya dapat melihat stok bahan kimia.');
+        }
+
         $chem = Chemical::findOrFail($id);
         $this->adjustId = $chem->id;
         $this->adjustName = $chem->name . ' (' . $chem->code . ')';
@@ -62,6 +66,10 @@ class ChemicalInventoryTable extends Component
 
     public function saveAdjust(): void
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Mahasiswa tidak diperbolehkan mengubah stok bahan kimia.');
+        }
+
         $this->validate([
             'adjustId' => ['required', 'exists:chemicals,id'],
             'adjustType' => ['required', 'in:in,out'],

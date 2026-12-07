@@ -33,7 +33,7 @@
         </tr>
         <tr>
             <td><strong>NIM / Program Studi</strong></td>
-            <td>: {{ $clearance->registration?->student_nim }} / {{ $clearance->registration?->prodi }}</td>
+            <td>: {{ $clearance->registration?->student_nim }} / {{ $clearance->registration?->prodi }} ({{ $clearance->registration?->university }})</td>
         </tr>
         <tr>
             <td><strong>Kode Registrasi Lab</strong></td>

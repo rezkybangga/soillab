@@ -94,7 +94,7 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice): View
     {
-        $invoice->load(['registration.items.parameter', 'issuer', 'verifier']);
+        $invoice->load(['registration.items.parameter', 'registration.chemicalItems.chemical', 'issuer', 'verifier']);
         return view('invoices.show', compact('invoice'));
     }
 
@@ -136,7 +136,7 @@ class InvoiceController extends Controller
 
     public function exportPdf(Invoice $invoice)
     {
-        $invoice->load(['registration.items.parameter', 'issuer', 'verifier']);
+        $invoice->load(['registration.items.parameter', 'registration.chemicalItems.chemical', 'issuer', 'verifier']);
         $pdf = Pdf::loadView('pdf.invoice', compact('invoice'))->setPaper('a4', 'portrait');
         return $pdf->stream('Invoice-' . str_replace('/', '-', $invoice->invoice_number) . '.pdf');
     }

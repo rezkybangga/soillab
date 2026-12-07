@@ -5,9 +5,12 @@
 @section('header_subtitle', 'Daftar parameter uji laboratorium beserta metode dan tarif resmi Program Studi')
 
 @section('content')
-@php $user = auth()->user(); @endphp
+@php
+    $user = auth()->user();
+    $canManage = $user?->canManageLabData();
+@endphp
 
-@if($user?->isStaff())
+@if($canManage)
 <div class="card mb-4">
     <div class="card-header"><i class="bi bi-plus-circle text-success me-2"></i>Tambah Parameter Analisis Baru</div>
     <div class="card-body">
@@ -38,7 +41,9 @@
                 <input type="number" name="estimated_days" class="form-control form-control-sm" value="2" required>
             </div>
             <div class="col-12 d-flex justify-content-end mt-2">
-                <button type="submit" class="btn btn-sm btn-soil fw-bold">Simpan Parameter</button>
+                <button type="submit" class="btn btn-sm btn-soil fw-bold">
+                    <i class="bi bi-plus-lg me-1"></i> Simpan Parameter
+                </button>
             </div>
         </form>
     </div>
@@ -57,6 +62,9 @@
                     <th>Tarif / Sampel</th>
                     <th>Estimasi</th>
                     <th>Status</th>
+                    @if($canManage)
+                        <th class="text-end">Aksi</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -69,10 +77,86 @@
                         <td class="font-mono fw-bold">Rp {{ number_format((float)$param->price, 0, ',', '.') }}</td>
                         <td>{{ $param->estimated_days }} hari</td>
                         <td><span class="badge {{ $param->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $param->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
+                        @if($canManage)
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0"
+                                    data-bs-toggle="modal" data-bs-target="#editParamModal{{ $param->id }}" title="Edit Parameter">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <form method="POST" action="{{ route('parameters.destroy', $param) }}" class="d-inline"
+                                    onsubmit="return confirm('Yakin ingin menghapus parameter {{ $param->name }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0" title="Hapus Parameter">
+                                        <i class="bi bi-trash"></i> Hapus
+                                    </button>
+                                </form>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
         </table>
     </div>
+    @if($parameters->hasPages())
+        <div class="card-footer bg-white">{{ $parameters->links() }}</div>
+    @endif
 </div>
+
+@if($canManage)
+    @foreach($parameters as $param)
+        <div class="modal fade" id="editParamModal{{ $param->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form method="POST" action="{{ route('parameters.update', $param) }}">
+                        @csrf
+                        @method('PUT')
+                        <div class="modal-header">
+                            <h6 class="modal-title fw-bold">Edit Parameter Uji: {{ $param->code }}</h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Kode</label>
+                                    <input type="text" name="code" class="form-control form-control-sm" value="{{ $param->code }}" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold">Nama Parameter</label>
+                                    <input type="text" name="name" class="form-control form-control-sm" value="{{ $param->name }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Satuan</label>
+                                    <input type="text" name="unit" class="form-control form-control-sm" value="{{ $param->unit }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Metode Analisis</label>
+                                    <input type="text" name="method" class="form-control form-control-sm" value="{{ $param->method }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Tarif (Rp)</label>
+                                    <input type="number" name="price" class="form-control form-control-sm" value="{{ (float)$param->price }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Estimasi (Hari)</label>
+                                    <input type="number" name="estimated_days" class="form-control form-control-sm" value="{{ $param->estimated_days }}" required>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="paramActive{{ $param->id }}" {{ $param->is_active ? 'checked' : '' }}>
+                                        <label class="form-check-label small fw-semibold" for="paramActive{{ $param->id }}">Parameter Aktif (ditampilkan di FORM Analisis)</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-sm btn-primary fw-bold">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endforeach
+@endif
 @endsection

@@ -29,8 +29,12 @@ class User extends Authenticatable
         'role',
         'nim_nip',
         'prodi',
+        'university',
         'phone',
         'is_active',
+        'approval_status',
+        'approved_by',
+        'approved_at',
         'last_login_at',
         'password',
     ];
@@ -45,6 +49,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'approved_at' => 'datetime',
             'is_active' => 'boolean',
             'password' => 'hashed',
         ];
@@ -58,6 +63,21 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return in_array($this->role, ['admin', 'kepala_lab', 'plp', 'kps', 'bendahara'], true);
+    }
+
+    public function canManageLabData(): bool
+    {
+        return in_array($this->role, ['admin', 'plp', 'kepala_lab'], true);
+    }
+
+    public function isPendingApproval(): bool
+    {
+        return $this->approval_status === 'pending';
+    }
+
+    public function approver(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(self::class, 'approved_by');
     }
 
     public function canApprovePlp(): bool

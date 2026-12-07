@@ -27,6 +27,7 @@
                         <div class="text-muted">Ditagihkan Kepada:</div>
                         <div class="fw-bold fs-6">{{ $invoice->registration?->student_name }}</div>
                         <div>NIM: {{ $invoice->registration?->student_nim }} &middot; {{ $invoice->registration?->prodi }}</div>
+                        <div class="text-success fw-semibold">{{ $invoice->registration?->university }}</div>
                         <div>Kode Lab: <a href="{{ route('registrations.show', $invoice->registration_id) }}" class="font-mono">{{ $invoice->registration?->registration_code }}</a></div>
                     </div>
                     <div class="col-md-6 text-md-end">
@@ -57,6 +58,31 @@
                                     <td>{{ $item->sample_quantity }}</td>
                                     <td class="font-mono">Rp {{ number_format((float)$item->unit_price, 0, ',', '.') }}</td>
                                     <td class="text-end font-mono">Rp {{ number_format((float)$item->subtotal, 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @endif
+
+                @if($invoice->registration && $invoice->registration->chemicalItems->isNotEmpty())
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered table-sm small">
+                        <thead>
+                            <tr>
+                                <th>Bahan Kimia Digunakan</th>
+                                <th>Qty</th>
+                                <th>Harga/Satuan</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($invoice->registration->chemicalItems as $cItem)
+                                <tr>
+                                    <td>{{ $cItem->chemical?->name }} ({{ $cItem->chemical?->code }})</td>
+                                    <td>{{ number_format((float)$cItem->quantity, 2, ',', '.') }} {{ $cItem->unit }}</td>
+                                    <td class="font-mono">Rp {{ number_format((float)$cItem->unit_price, 0, ',', '.') }}</td>
+                                    <td class="text-end font-mono">Rp {{ number_format((float)$cItem->subtotal, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -40,7 +40,7 @@
         </tr>
         <tr>
             <td><strong>NIM / Prodi</strong></td>
-            <td>: {{ $registration->student_nim }} / {{ $registration->prodi }}</td>
+            <td>: {{ $registration->student_nim }} / {{ $registration->prodi }} ({{ $registration->university }})</td>
             <td><strong>Pembimbing</strong></td>
             <td>: {{ $registration->supervisor_name }}</td>
         </tr>

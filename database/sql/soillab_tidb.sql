@@ -32,8 +32,12 @@ CREATE TABLE IF NOT EXISTS `users` (
   `role` varchar(30) NOT NULL DEFAULT 'mahasiswa',
   `nim_nip` varchar(40) DEFAULT NULL,
   `prodi` varchar(100) NOT NULL DEFAULT 'Ilmu Tanah',
+  `university` varchar(150) NOT NULL DEFAULT 'Universitas Jember',
   `phone` varchar(30) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `approval_status` varchar(20) NOT NULL DEFAULT 'approved',
+  `approved_by` bigint unsigned DEFAULT NULL,
+  `approved_at` timestamp NULL DEFAULT NULL,
   `last_login_at` timestamp NULL DEFAULT NULL,
   `email_verified_at` timestamp NULL DEFAULT NULL,
   `password` varchar(255) NOT NULL,
@@ -42,7 +46,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_username_unique` (`username`),
-  UNIQUE KEY `users_email_unique` (`email`)
+  UNIQUE KEY `users_email_unique` (`email`),
+  CONSTRAINT `users_approved_by_foreign` FOREIGN KEY (`approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
@@ -141,6 +146,7 @@ CREATE TABLE IF NOT EXISTS `lab_registrations` (
   `student_name` varchar(255) NOT NULL,
   `student_nim` varchar(40) NOT NULL,
   `prodi` varchar(100) NOT NULL DEFAULT 'Ilmu Tanah',
+  `university` varchar(150) NOT NULL DEFAULT 'Universitas Jember',
   `phone` varchar(30) DEFAULT NULL,
   `research_title` varchar(255) NOT NULL,
   `supervisor_name` varchar(255) NOT NULL,
@@ -352,6 +358,22 @@ CREATE TABLE IF NOT EXISTS `user_notes` (
   CONSTRAINT `user_notes_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `analysis_chemical_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `lab_registration_id` bigint unsigned NOT NULL,
+  `chemical_id` bigint unsigned NOT NULL,
+  `quantity` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `unit` varchar(30) NOT NULL,
+  `unit_price` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `subtotal` decimal(14,2) NOT NULL DEFAULT 0.00,
+  `notes` text,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  CONSTRAINT `analysis_chemical_items_lab_registration_id_foreign` FOREIGN KEY (`lab_registration_id`) REFERENCES `lab_registrations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `analysis_chemical_items_chemical_id_foreign` FOREIGN KEY (`chemical_id`) REFERENCES `chemicals` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ----------------------------------------------------------------------------
 -- Data Awal (Seed) - Password semua user: qwerty
 -- ----------------------------------------------------------------------------
@@ -359,7 +381,8 @@ INSERT IGNORE INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (1, '0001_01_01_000000_create_users_table', 1),
 (2, '0001_01_01_000001_create_cache_table', 1),
 (3, '0001_01_01_000002_create_jobs_table', 1),
-(4, '2026_01_01_000001_create_soillab_tables', 1);
+(4, '2026_01_01_000001_create_soillab_tables', 1),
+(5, '2026_01_02_000001_add_v2_soillab_features', 2);
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `role`, `nim_nip`, `prodi`, `phone`, `is_active`, `password`, `created_at`, `updated_at`) VALUES
 (1, 'Administrator SoilLab', 'admin', 'admin@soillab.id', 'admin', '198501012010011001', 'Ilmu Tanah', '081200000001', 1, '$2y$12$3.OoxGwLrIomoMcs6HwR4.TW58hMRVhVcLwpu0GJPw/Y0pvV4Xgke', NOW(), NOW()),

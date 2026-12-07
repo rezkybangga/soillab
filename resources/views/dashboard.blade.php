@@ -5,6 +5,18 @@
 @section('header_subtitle', 'Ringkasan Alur Lab Tanah, Stok Bahan Kimia, Invoice Prodi & Catatan Pengguna')
 
 @section('content')
+@if(auth()->user()?->canManageLabData() && $pendingStudentAccountsCount > 0)
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-4">
+    <div>
+        <i class="bi bi-person-exclamation fs-5 me-2"></i>
+        Terdapat <strong>{{ $pendingStudentAccountsCount }} akun mahasiswa baru</strong> yang menunggu persetujuan (Approve) dari Admin atau PLP sebelum dapat login.
+    </div>
+    <a href="{{ route('users.index') }}" class="btn btn-sm btn-dark fw-semibold">
+        <i class="bi bi-check-circle me-1"></i> Review &amp; Approve Sekarang
+    </a>
+</div>
+@endif
+
 <!-- KPI Cards -->
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">

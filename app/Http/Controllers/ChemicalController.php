@@ -22,11 +22,18 @@ class ChemicalController extends Controller
 
     public function create(): View
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Hanya Admin, PLP, atau Kepala Lab yang dapat menambah bahan kimia.');
+        }
+
         return view('chemicals.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Hanya Admin, PLP, atau Kepala Lab yang dapat menambah bahan kimia.');
+        }
         $data = $request->validate([
             'code' => ['required', 'string', 'max:40', 'unique:chemicals,code'],
             'name' => ['required', 'string', 'max:255'],
@@ -67,16 +74,23 @@ class ChemicalController extends Controller
             );
         });
 
-        return redirect()->route('chemicals.index')->with('success', 'Data bahan kimia berhasil ditambahkan.');
+        return response()->redirectToRoute('chemicals.index')->with('success', 'Data bahan kimia berhasil ditambahkan.');
     }
 
     public function edit(Chemical $chemical): View
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Hanya Admin, PLP, atau Kepala Lab yang dapat mengubah data bahan kimia.');
+        }
+
         return view('chemicals.edit', compact('chemical'));
     }
 
     public function update(Request $request, Chemical $chemical): RedirectResponse
     {
+        if (!Auth::user()?->canManageLabData()) {
+            abort(403, 'Hanya Admin, PLP, atau Kepala Lab yang dapat mengubah data bahan kimia.');
+        }
         $data = $request->validate([
             'code' => ['required', 'string', 'max:40', 'unique:chemicals,code,' . $chemical->id],
             'name' => ['required', 'string', 'max:255'],
@@ -93,20 +107,20 @@ class ChemicalController extends Controller
 
         $chemical->update($data);
 
-        return redirect()->route('chemicals.index')->with('success', 'Data bahan kimia ' . $chemical->name . ' berhasil diperbarui.');
+        return response()->redirectToRoute('chemicals.index')->with('success', 'Data bahan kimia ' . $chemical->name . ' berhasil diperbarui.');
     }
 
     public function destroy(Chemical $chemical): RedirectResponse
     {
         $user = Auth::user();
-        if (!$user || !$user->canApprovePlp()) {
+        if (!$user || !$user->canManageLabData()) {
             abort(403);
         }
 
         $name = $chemical->name;
         $chemical->delete();
 
-        return redirect()->route('chemicals.index')->with('success', 'Bahan kimia "' . $name . '" dihapus.');
+        return response()->redirectToRoute('chemicals.index')->with('success', 'Bahan kimia "' . $name . '" dihapus.');
     }
 
     public function logs(): View

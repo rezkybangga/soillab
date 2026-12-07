@@ -2,23 +2,28 @@
 
 @section('title', 'Daftar Masuk Lab Tanah')
 @section('header_title', 'Pendaftaran Masuk Laboratorium Ilmu Tanah')
-@section('header_subtitle', 'Tahap 1: Pengajuan izin penggunaan laboratorium oleh mahasiswa')
+@section('header_subtitle', 'Tahap 1: Pengajuan izin penggunaan laboratorium untuk mahasiswa Universitas Jember maupun universitas/instansi lain')
 
 @section('content')
+@php
+    $userUniv = auth()->user()->university ?? 'Universitas Jember';
+    $defaultInstType = old('institution_type', $userUniv === 'Universitas Jember' ? 'unej' : 'other');
+    $defaultOtherUniv = old('university_other', $userUniv !== 'Universitas Jember' ? $userUniv : '');
+@endphp
 <div class="row g-4">
     <div class="col-lg-8">
         <div class="card">
-            <div class="card-header"><i class="bi bi-journal-plus text-success me-2"></i>Formulir Pendaftaran Mahasiswa</div>
+            <div class="card-header"><i class="bi bi-journal-plus text-success me-2"></i>Formulir Pendaftaran Mahasiswa / Peneliti</div>
             <div class="card-body">
                 <form method="POST" action="{{ route('registrations.store') }}">
                     @csrf
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Nama Mahasiswa</label>
+                            <label class="form-label small fw-semibold">Nama Mahasiswa / Peneliti</label>
                             <input type="text" name="student_name" class="form-control" value="{{ old('student_name', auth()->user()->name) }}" required>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold">NIM</label>
+                            <label class="form-label small fw-semibold">NIM / ID</label>
                             <input type="text" name="student_nim" class="form-control" value="{{ old('student_nim', auth()->user()->nim_nip) }}" required>
                         </div>
                         <div class="col-md-3">
@@ -26,11 +31,22 @@
                             <input type="text" name="phone" class="form-control" value="{{ old('phone', auth()->user()->phone) }}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Program Studi</label>
+                            <label class="form-label small fw-semibold">Asal Universitas / Instansi</label>
+                            <select name="institution_type" id="labInstitutionType" class="form-select" required>
+                                <option value="unej" {{ $defaultInstType === 'unej' ? 'selected' : '' }}>Universitas Jember</option>
+                                <option value="other" {{ $defaultInstType === 'other' ? 'selected' : '' }}>Universitas / Instansi Lain (Luar UNEJ)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 {{ $defaultInstType === 'other' ? '' : 'd-none' }}" id="labOtherUnivBox">
+                            <label class="form-label small fw-semibold">Nama Universitas / Instansi Asal</label>
+                            <input type="text" name="university_other" id="labUniversityOther" class="form-control" value="{{ $defaultOtherUniv }}" placeholder="Contoh: Universitas Brawijaya / UGM / Instansi">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Program Studi / Jurusan</label>
                             <input type="text" name="prodi" class="form-control" value="{{ old('prodi', auth()->user()->prodi ?? 'Ilmu Tanah') }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Dosen Pembimbing</label>
+                            <label class="form-label small fw-semibold">Dosen Pembimbing / Penanggung Jawab</label>
                             <input type="text" name="supervisor_name" class="form-control" value="{{ old('supervisor_name') }}" placeholder="Nama dosen pembimbing" required>
                         </div>
                         <div class="col-12">
@@ -90,3 +106,21 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const select = document.getElementById('labInstitutionType');
+        const box = document.getElementById('labOtherUnivBox');
+        const input = document.getElementById('labUniversityOther');
+        if (!select || !box || !input) return;
+        function sync() {
+            const isOther = select.value === 'other';
+            box.classList.toggle('d-none', !isOther);
+            input.required = isOther;
+        }
+        select.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+@endpush

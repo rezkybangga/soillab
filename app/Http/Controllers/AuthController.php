@@ -34,6 +34,18 @@ class AuthController extends Controller
                 ->withErrors(['login' => 'Username/Email atau password salah.']);
         }
 
+        if ($user->approval_status === 'pending') {
+            return back()
+                ->withInput($request->only('login'))
+                ->withErrors(['login' => 'Akun Anda masih menunggu persetujuan (Approve) dari Admin atau PLP. Anda belum dapat login sebelum disetujui.']);
+        }
+
+        if ($user->approval_status === 'rejected') {
+            return back()
+                ->withInput($request->only('login'))
+                ->withErrors(['login' => 'Pendaftaran akun Anda ditolak oleh Admin/PLP. Silakan hubungi pengelola laboratorium.']);
+        }
+
         if (!$user->is_active) {
             return back()
                 ->withInput($request->only('login'))
@@ -69,9 +81,17 @@ class AuthController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'nim_nip' => ['required', 'string', 'max:40'],
             'prodi' => ['required', 'string', 'max:100'],
+            'institution_type' => ['required', 'in:unej,other'],
+            'university_other' => ['required_if:institution_type,other', 'nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:5', 'confirmed'],
+        ], [
+            'university_other.required_if' => 'Nama universitas atau instansi asal wajib diisi jika memilih Universitas / Instansi Lain.',
         ]);
+
+        $university = $data['institution_type'] === 'other'
+            ? trim((string) $data['university_other'])
+            : 'Universitas Jember';
 
         $user = User::create([
             'name' => $data['name'],
@@ -79,24 +99,28 @@ class AuthController extends Controller
             'email' => $data['email'],
             'nim_nip' => $data['nim_nip'],
             'prodi' => $data['prodi'],
+            'university' => $university,
             'phone' => $data['phone'] ?? null,
             'role' => 'mahasiswa',
-            'is_active' => true,
+            'is_active' => false,
+            'approval_status' => 'pending',
             'password' => Hash::make($data['password']),
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        \App\Models\UserNote::create([
+            'user_id' => $user->id,
+            'category' => 'approval',
+            'title' => 'Registrasi Akun Mahasiswa Menunggu Approval: ' . $user->name,
+            'content' => $user->name . ' (' . $user->nim_nip . ' — ' . $user->university . ') mendaftar akun dan menunggu persetujuan Admin / PLP.',
+            'priority' => 'high',
+            'is_pinned' => false,
+            'related_module' => 'users',
+            'related_id' => $user->id,
+        ]);
 
-        ActivityNoteService::record(
-            'aktivitas',
-            'Registrasi Mahasiswa Baru',
-            'Akun mahasiswa ' . $user->name . ' (' . $user->nim_nip . ') terdaftar.',
-            'auth',
-            $user->id
-        );
-
-        return redirect()->route('dashboard')->with('success', 'Akun mahasiswa berhasil dibuat. Selamat datang di SoilLab!');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Registrasi akun berhasil! Akun Anda wajib disetujui (Approve) oleh Admin atau PLP terlebih dahulu sebelum dapat login.');
     }
 
     public function logout(Request $request): RedirectResponse
