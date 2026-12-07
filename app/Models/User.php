@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    public const ROLES = [
+        'admin' => 'Administrator',
+        'kepala_lab' => 'Kepala Laboratorium',
+        'plp' => 'PLP (Pranata Lab Pendidikan)',
+        'kps' => 'Ketua Program Studi (KPS)',
+        'bendahara' => 'Bendahara Prodi',
+        'mahasiswa' => 'Mahasiswa',
+    ];
+
+    protected $fillable = [
+        'name',
+        'username',
+        'email',
+        'role',
+        'nim_nip',
+        'prodi',
+        'phone',
+        'is_active',
+        'last_login_at',
+        'password',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'is_active' => 'boolean',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'kepala_lab', 'plp', 'kps', 'bendahara'], true);
+    }
+
+    public function canApprovePlp(): bool
+    {
+        return in_array($this->role, ['admin', 'plp', 'kepala_lab'], true);
+    }
+
+    public function canApproveKps(): bool
+    {
+        return in_array($this->role, ['admin', 'kps'], true);
+    }
+
+    public function canApproveBendahara(): bool
+    {
+        return in_array($this->role, ['admin', 'bendahara'], true);
+    }
+
+    public function roleLabel(): string
+    {
+        return self::ROLES[$this->role] ?? ucfirst((string) $this->role);
+    }
+
+    public function labRegistrations(): HasMany
+    {
+        return $this->hasMany(LabRegistration::class);
+    }
+
+    public function userNotes(): HasMany
+    {
+        return $this->hasMany(UserNote::class);
+    }
+}
