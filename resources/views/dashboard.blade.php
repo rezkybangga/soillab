@@ -179,6 +179,42 @@
     </div>
 </div>
 
+<!-- Monitoring Kalender Pengguna Lab (Semua Level) -->
+<div class="card mb-4 animate-rise">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-calendar-week-fill text-success me-2"></i>Monitoring Kalender Pengguna Lab</span>
+        <div class="d-flex flex-wrap align-items-center gap-2 small">
+            <span class="badge bg-success">Hijau = Sudah ACC PLP</span>
+            <span class="badge bg-warning text-dark">Kuning = Menunggu ACC PLP</span>
+            <a href="{{ route('calendar.index') }}" class="btn btn-sm btn-soil fw-semibold">
+                <i class="bi bi-calendar3 me-1"></i> Buka Kalender Penuh
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row g-2">
+            @forelse($calendarBookings as $cb)
+                @php $acc = $cb->plp_approved_at !== null; @endphp
+                <div class="col-md-6 col-xl-3">
+                    <div class="p-2 rounded-3 border h-100 {{ $acc ? 'border-success bg-success bg-opacity-10' : 'border-warning bg-warning bg-opacity-10' }}">
+                        <div class="d-flex justify-content-between align-items-start gap-1">
+                            <strong class="small text-truncate">{{ $cb->student_name }}</strong>
+                            <span class="badge {{ $acc ? 'bg-success' : 'bg-warning text-dark' }}" style="font-size: 0.65rem;">
+                                {{ $acc ? '✓ ACC PLP' : '⏳ Pending' }}
+                            </span>
+                        </div>
+                        <div class="text-muted" style="font-size: 0.74rem;">
+                            {{ $cb->planned_start_date->format('d/m') }} - {{ $cb->planned_end_date->format('d/m/Y') }} &middot; {{ $cb->university }}
+                        </div>
+                    </div>
+                </div>
+            @empty
+                <div class="col-12 text-center text-muted small py-2">Belum ada jadwal pemakaian lab.</div>
+            @endforelse
+        </div>
+    </div>
+</div>
+
 <div class="row g-4">
     <!-- Permohonan Terbaru -->
     <div class="col-lg-7">

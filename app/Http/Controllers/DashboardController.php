@@ -82,6 +82,11 @@ class DashboardController extends Controller
         $pendingEquipmentCount = EquipmentReport::where('verification_status', 'pending')->count();
         $pendingClearanceCount = ClearanceForm::where('status', '!=', 'approved')->count();
         $pendingStudentAccountsCount = User::where('approval_status', 'pending')->count();
+        $calendarBookings = LabRegistration::with('student')
+            ->where('status', '!=', 'rejected')
+            ->orderBy('planned_start_date')
+            ->take(8)
+            ->get();
 
         return view('dashboard', compact(
             'totalRegistrations',
@@ -101,6 +106,7 @@ class DashboardController extends Controller
             'pendingEquipmentCount',
             'pendingClearanceCount',
             'pendingStudentAccountsCount',
+            'calendarBookings',
             'allChemicals'
         ));
     }

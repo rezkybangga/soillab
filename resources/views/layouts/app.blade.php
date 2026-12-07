@@ -182,6 +182,16 @@
             background-color: #f8faf9;
             border-bottom-width: 1px;
         }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-rise {
+            animation: fadeInUp 0.42s ease both;
+        }
+        .card {
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
         @media (max-width: 991.98px) {
             .soillab-sidebar {
                 display: none;
@@ -208,6 +218,12 @@
             <div class="sidebar-section">Utama</div>
             <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                 <i class="bi bi-grid-1x2-fill"></i> Dashboard
+            </a>
+            <a class="nav-link {{ request()->routeIs('calendar.*') ? 'active' : '' }}" href="{{ route('calendar.index') }}">
+                <i class="bi bi-calendar-week-fill"></i> Kalender Lab
+            </a>
+            <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">
+                <i class="bi bi-person-circle"></i> Profil Saya
             </a>
 
             <div class="sidebar-section">Alur Lab Tanah</div>
@@ -312,7 +328,11 @@
                     @if($user)
                     <div class="dropdown">
                         <button class="btn btn-light border btn-sm dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" type="button" data-bs-toggle="dropdown">
-                            <span class="badge bg-success rounded-pill">{{ strtoupper(substr($user->name, 0, 1)) }}</span>
+                            @if($user->hasProfilePhoto())
+                                <img src="{{ $user->profile_photo }}" alt="{{ $user->name }}" class="rounded-circle object-fit-cover border" style="width: 28px; height: 28px;">
+                            @else
+                                <span class="badge bg-success rounded-pill">{{ $user->initials() }}</span>
+                            @endif
                             <div class="text-start d-none d-xl-block">
                                 <div class="fw-bold lh-1" style="font-size: 0.8rem;">{{ $user->name }}</div>
                                 <small class="text-muted" style="font-size: 0.68rem;">{{ $user->roleLabel() }}</small>
@@ -322,6 +342,11 @@
                             <li class="px-3 py-2 border-bottom">
                                 <div class="fw-bold small">{{ $user->name }}</div>
                                 <div class="text-muted" style="font-size: 0.75rem;">{{ '@' . $user->username }} &middot; {{ $user->roleLabel() }}</div>
+                            </li>
+                            <li>
+                                <a class="dropdown-item small" href="{{ route('profile.edit') }}">
+                                    <i class="bi bi-person-circle me-2"></i>Profil &amp; Foto Saya
+                                </a>
                             </li>
                             <li>
                                 <a class="dropdown-item small" href="{{ route('notes.index') }}">
@@ -388,6 +413,8 @@
     <div class="offcanvas-body p-0">
         <nav class="soillab-nav nav flex-column py-2">
             <a class="nav-link" href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+            <a class="nav-link" href="{{ route('calendar.index') }}"><i class="bi bi-calendar-week-fill"></i> Kalender Lab</a>
+            <a class="nav-link" href="{{ route('profile.edit') }}"><i class="bi bi-person-circle"></i> Profil Saya</a>
             <a class="nav-link" href="{{ route('registrations.index') }}"><i class="bi bi-journal-check"></i> Daftar & Analisa</a>
             <a class="nav-link" href="{{ route('logbooks.index') }}"><i class="bi bi-book-half"></i> Logbook Lab</a>
             <a class="nav-link" href="{{ route('invoices.index') }}"><i class="bi bi-receipt-cutoff"></i> Invoice Prodi</a>

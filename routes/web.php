@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AnalysisParameterController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChemicalController;
 use App\Http\Controllers\ClearanceFormController;
 use App\Http\Controllers\DashboardController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\EquipmentReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LabRegistrationController;
 use App\Http\Controllers\LogbookController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemMetricsController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserNoteController;
@@ -36,6 +38,17 @@ Route::get('/api/system-metrics', SystemMetricsController::class)->name('system.
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Kalender Monitoring Pengguna Lab (Semua Level)
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+    Route::get('/calendar/events', [CalendarController::class, 'events'])->name('calendar.events');
+
+    // Profil & Foto Profil (Semua Level Pengguna)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
+    Route::delete('/profile/photo', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.delete');
+    Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     // Alur Pendaftaran & Analisa Lab Tanah
     Route::get('/registrations', [LabRegistrationController::class, 'index'])->name('registrations.index');

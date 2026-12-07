@@ -6,9 +6,32 @@
     <title>Daftar Akun Mahasiswa — SoilLab</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        .avatar-preview-wrap {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            border: 3px dashed #16a34a;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f0fdf4;
+            flex-shrink: 0;
+            transition: transform 0.25s ease;
+        }
+        .avatar-preview-wrap:hover {
+            transform: scale(1.05);
+        }
+        .avatar-preview-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
 </head>
 <body class="bg-light d-flex align-items-center min-vh-100 py-4">
-<div class="container" style="max-width: 620px;">
+<div class="container" style="max-width: 640px;">
     <div class="card shadow-sm border-0 rounded-4">
         <div class="card-body p-4 p-md-5">
             <div class="d-flex align-items-center gap-2 mb-3">
@@ -34,9 +57,24 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('register.post') }}">
+            <form method="POST" action="{{ route('register.post') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="row g-3">
+                    <!-- Unggah Foto Profil Awal -->
+                    <div class="col-12">
+                        <div class="p-3 rounded-3 bg-light border d-flex align-items-center gap-3">
+                            <div class="avatar-preview-wrap" id="regAvatarPreview">
+                                <i class="bi bi-person-bounding-box text-success fs-2" id="regAvatarIcon"></i>
+                                <img src="" alt="Preview Foto" id="regAvatarImg" class="d-none">
+                            </div>
+                            <div class="flex-grow-1">
+                                <label for="regPhotoInput" class="form-label small fw-bold mb-1">Unggah Foto Profil (Opsional)</label>
+                                <input type="file" name="profile_photo" id="regPhotoInput" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp">
+                                <small class="text-muted d-block mt-1">Format JPG/PNG/WEBP, maks. 2 MB. Foto akan tampil di menu Profil Anda.</small>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="col-12">
                         <label class="form-label small fw-semibold">Nama Lengkap</label>
                         <input type="text" name="name" class="form-control" value="{{ old('name') }}" required>
@@ -104,6 +142,23 @@
         }
         select.addEventListener('change', sync);
         sync();
+
+        const photoInput = document.getElementById('regPhotoInput');
+        const img = document.getElementById('regAvatarImg');
+        const icon = document.getElementById('regAvatarIcon');
+        if (photoInput && img && icon) {
+            photoInput.addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    img.src = ev.target.result;
+                    img.classList.remove('d-none');
+                    icon.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
     })();
 </script>
 </body>

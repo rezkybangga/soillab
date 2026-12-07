@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\ActivityNoteService;
+use App\Services\ProfilePhotoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -84,14 +85,21 @@ class AuthController extends Controller
             'institution_type' => ['required', 'in:unej,other'],
             'university_other' => ['required_if:institution_type,other', 'nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'password' => ['required', 'string', 'min:5', 'confirmed'],
         ], [
             'university_other.required_if' => 'Nama universitas atau instansi asal wajib diisi jika memilih Universitas / Instansi Lain.',
+            'profile_photo.image' => 'File foto profil harus berupa gambar (JPG, PNG, atau WEBP).',
+            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
         ]);
 
         $university = $data['institution_type'] === 'other'
             ? trim((string) $data['university_other'])
             : 'Universitas Jember';
+
+        $photoDataUri = $request->hasFile('profile_photo')
+            ? ProfilePhotoService::process($request->file('profile_photo'))
+            : null;
 
         $user = User::create([
             'name' => $data['name'],
@@ -101,6 +109,7 @@ class AuthController extends Controller
             'prodi' => $data['prodi'],
             'university' => $university,
             'phone' => $data['phone'] ?? null,
+            'profile_photo' => $photoDataUri ?: null,
             'role' => 'mahasiswa',
             'is_active' => false,
             'approval_status' => 'pending',

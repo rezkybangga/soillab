@@ -25,8 +25,17 @@
                 @foreach($pendingUsers as $pu)
                     <tr>
                         <td>
-                            <div class="fw-bold">{{ $pu->name }}</div>
-                            <small class="text-muted">NIM: {{ $pu->nim_nip ?? '-' }} &middot; HP: {{ $pu->phone ?? '-' }}</small>
+                            <div class="d-flex align-items-center gap-2">
+                                @if($pu->hasProfilePhoto())
+                                    <img src="{{ $pu->profile_photo }}" alt="{{ $pu->name }}" class="rounded-circle object-fit-cover border" style="width: 34px; height: 34px;">
+                                @else
+                                    <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">{{ $pu->initials() }}</span>
+                                @endif
+                                <div>
+                                    <div class="fw-bold">{{ $pu->name }}</div>
+                                    <small class="text-muted">NIM: {{ $pu->nim_nip ?? '-' }} &middot; HP: {{ $pu->phone ?? '-' }}</small>
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <div class="font-mono fw-semibold">{{ $pu->username }}</div>
@@ -129,8 +138,17 @@
                 @foreach($users as $u)
                     <tr>
                         <td>
-                            <div class="fw-semibold">{{ $u->name }}</div>
-                            <small class="text-muted">{{ $u->nim_nip ?? '-' }}</small>
+                            <div class="d-flex align-items-center gap-2">
+                                @if($u->hasProfilePhoto())
+                                    <img src="{{ $u->profile_photo }}" alt="{{ $u->name }}" class="rounded-circle object-fit-cover border" style="width: 32px; height: 32px;">
+                                @else
+                                    <span class="badge bg-success bg-opacity-75 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">{{ $u->initials() }}</span>
+                                @endif
+                                <div>
+                                    <div class="fw-semibold">{{ $u->name }}</div>
+                                    <small class="text-muted">{{ $u->nim_nip ?? '-' }}</small>
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <div class="fw-semibold">{{ $u->university }}</div>

@@ -14,6 +14,7 @@ use App\Models\LabRegistration;
 use App\Models\User;
 use App\Models\UserNote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -408,5 +409,76 @@ class SoilLabWorkflowTest extends TestCase
         $usedParam = AnalysisParameter::where('code', 'SL-PH')->firstOrFail();
         $this->actingAs($plp)->delete("/parameters/{$usedParam->id}")->assertRedirect();
         $this->assertNotNull(AnalysisParameter::find($usedParam->id));
+    }
+
+    public function test_calendar_monitoring_accessible_by_all_roles_with_green_and_yellow_statuses(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $admin = User::where('username', 'admin')->firstOrFail();
+
+        // Semua role dapat mengakses halaman kalender dan endpoint events
+        $this->actingAs($mhs)->get('/calendar')->assertOk()
+            ->assertSee('Kalender Monitoring Pengguna Laboratorium')
+            ->assertSee('Sudah di-ACC PLP');
+
+        $this->actingAs($admin)->get('/calendar')->assertOk();
+
+        $eventsResp = $this->actingAs($mhs)->getJson('/calendar/events')->assertOk();
+        $events = collect($eventsResp->json());
+
+        // SL-2026-0001 sudah ACC PLP -> hijau (#16a34a)
+        $approvedEvent = $events->firstWhere('extendedProps.registration_code', 'SL-2026-0001');
+        $this->assertNotNull($approvedEvent);
+        $this->assertSame('#16a34a', $approvedEvent['backgroundColor']);
+        $this->assertSame('approved', $approvedEvent['extendedProps']['acc_status']);
+
+        // SL-2026-0004 belum ACC PLP -> kuning (#f59e0b)
+        $pendingEvent = $events->firstWhere('extendedProps.registration_code', 'SL-2026-0004');
+        $this->assertNotNull($pendingEvent);
+        $this->assertSame('#f59e0b', $pendingEvent['backgroundColor']);
+        $this->assertSame('pending', $pendingEvent['extendedProps']['acc_status']);
+    }
+
+    public function test_profile_photo_upload_on_register_and_profile_page_for_all_roles(): void
+    {
+        $photo = UploadedFile::fake()->image('avatar.png', 400, 400);
+
+        // Mahasiswa mendaftar dengan unggah foto
+        $this->post('/register', [
+            'name' => 'Rani Kusuma',
+            'username' => 'rani_foto',
+            'email' => 'rani@unej.ac.id',
+            'nim_nip' => '230301099',
+            'institution_type' => 'unej',
+            'prodi' => 'Ilmu Tanah',
+            'profile_photo' => $photo,
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])->assertRedirect('/login');
+
+        $newUser = User::where('username', 'rani_foto')->firstOrFail();
+        $this->assertNotNull($newUser->profile_photo);
+        $this->assertStringStartsWith('data:image/', $newUser->profile_photo);
+
+        // Admin & Mahasiswa bisa mengakses /profile serta unggah & hapus foto
+        $admin = User::where('username', 'admin')->firstOrFail();
+        $this->actingAs($admin)->get('/profile')->assertOk()->assertSee('Foto Profil Saya');
+        $this->actingAs($admin)->post('/profile/photo', [
+            'profile_photo' => UploadedFile::fake()->image('admin_pic.jpg', 300, 300),
+        ])->assertRedirect();
+
+        $admin->refresh();
+        $this->assertNotNull($admin->profile_photo);
+        $this->assertStringStartsWith('data:image/', $admin->profile_photo);
+
+        $this->actingAs($admin)->delete('/profile/photo')->assertRedirect();
+        $this->assertNull($admin->fresh()->profile_photo);
+
+        // Mahasiswa yang sudah di-approve juga bisa unggah foto di /profile
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $this->actingAs($mhs)->post('/profile/photo', [
+            'profile_photo' => UploadedFile::fake()->image('mhs_pic.png', 250, 250),
+        ])->assertRedirect();
+        $this->assertNotNull($mhs->fresh()->profile_photo);
     }
 }

@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `prodi` varchar(100) NOT NULL DEFAULT 'Ilmu Tanah',
   `university` varchar(150) NOT NULL DEFAULT 'Universitas Jember',
   `phone` varchar(30) DEFAULT NULL,
+  `profile_photo` mediumtext DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `approval_status` varchar(20) NOT NULL DEFAULT 'approved',
   `approved_by` bigint unsigned DEFAULT NULL,
@@ -382,7 +383,8 @@ INSERT IGNORE INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (2, '0001_01_01_000001_create_cache_table', 1),
 (3, '0001_01_01_000002_create_jobs_table', 1),
 (4, '2026_01_01_000001_create_soillab_tables', 1),
-(5, '2026_01_02_000001_add_v2_soillab_features', 2);
+(5, '2026_01_02_000001_add_v2_soillab_features', 2),
+(6, '2026_01_03_000001_add_profile_photo_to_users_table', 3);
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `role`, `nim_nip`, `prodi`, `phone`, `is_active`, `password`, `created_at`, `updated_at`) VALUES
 (1, 'Administrator SoilLab', 'admin', 'admin@soillab.id', 'admin', '198501012010011001', 'Ilmu Tanah', '081200000001', 1, '$2y$12$3.OoxGwLrIomoMcs6HwR4.TW58hMRVhVcLwpu0GJPw/Y0pvV4Xgke', NOW(), NOW()),

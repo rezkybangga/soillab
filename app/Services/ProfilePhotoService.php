@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\UploadedFile;
+
+class ProfilePhotoService
+{
+    /**
+     * Resize/crop uploaded image to max 320x320 JPEG data URI for database persistence
+     * across both local and read-only Vercel serverless environments.
+     */
+    public static function process(UploadedFile $file): string
+    {
+        $raw = @file_get_contents($file->getRealPath());
+        if ($raw === false) {
+            return '';
+        }
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $src = @imagecreatefromstring($raw);
+            if ($src !== false) {
+                $srcW = imagesx($src);
+                $srcH = imagesy($src);
+                $side = min($srcW, $srcH);
+                $cropX = (int) floor(($srcW - $side) / 2);
+                $cropY = (int) floor(($srcH - $side) / 2);
+
+                $targetSize = min(320, max(120, $side));
+                $dst = imagecreatetruecolor($targetSize, $targetSize);
+                if ($dst !== false) {
+                    $white = imagecolorallocate($dst, 255, 255, 255);
+                    imagefill($dst, 0, 0, $white);
+                    imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $targetSize, $targetSize, $side, $side);
+
+                    ob_start();
+                    imagejpeg($dst, null, 82);
+                    $jpegBytes = ob_get_clean();
+
+                    imagedestroy($dst);
+                    imagedestroy($src);
+
+                    if (is_string($jpegBytes) && $jpegBytes !== '') {
+                        return 'data:image/jpeg;base64,' . base64_encode($jpegBytes);
+                    }
+                } else {
+                    imagedestroy($src);
+                }
+            }
+        }
+
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
+}

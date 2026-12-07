@@ -31,6 +31,7 @@ class User extends Authenticatable
         'prodi',
         'university',
         'phone',
+        'profile_photo',
         'is_active',
         'approval_status',
         'approved_by',
@@ -73,6 +74,19 @@ class User extends Authenticatable
     public function isPendingApproval(): bool
     {
         return $this->approval_status === 'pending';
+    }
+
+    public function hasProfilePhoto(): bool
+    {
+        return !empty($this->profile_photo);
+    }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        $first = mb_substr($parts[0] ?? 'U', 0, 1);
+        $second = isset($parts[1]) ? mb_substr($parts[1], 0, 1) : '';
+        return mb_strtoupper($first . $second);
     }
 
     public function approver(): \Illuminate\Database\Eloquent\Relations\BelongsTo
