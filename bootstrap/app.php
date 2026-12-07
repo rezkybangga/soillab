@@ -18,6 +18,17 @@ $app = Application::configure(basePath: dirname(__DIR__))
     })->create();
 
 if (isset($_ENV['VERCEL']) || getenv('VERCEL')) {
+    foreach ([
+        '/tmp/storage/framework/views',
+        '/tmp/storage/framework/cache/data',
+        '/tmp/storage/framework/sessions',
+        '/tmp/storage/logs',
+        '/tmp/dompdf',
+    ] as $dir) {
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+    }
     $app->useStoragePath('/tmp/storage');
 }
 
