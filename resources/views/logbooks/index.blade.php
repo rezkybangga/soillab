@@ -7,8 +7,10 @@
 @section('content')
 @php $user = auth()->user(); @endphp
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div class="small text-muted">Menampilkan catatan kunjungan dan aktivitas pengujian mahasiswa di lab.</div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createLogbookModal">
+        <i class="bi bi-pencil-square me-1"></i> Isi Entri Logbook
+    </button>
     <div class="d-flex gap-2">
         <a href="{{ route('logbooks.export.pdf') }}" target="_blank" class="btn btn-sm btn-outline-danger">
             <i class="bi bi-file-earmark-pdf me-1"></i> Cetak PDF
@@ -16,107 +18,6 @@
         <a href="{{ route('logbooks.export.excel') }}" class="btn btn-sm btn-outline-success">
             <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
         </a>
-    </div>
-</div>
-
-<!-- Form Isi Logbook -->
-<div class="card mb-4">
-    <div class="card-header"><i class="bi bi-pencil-square text-success me-2"></i>Isi Logbook Aktivitas Lab</div>
-    <div class="card-body">
-        @if($activeRegistrations->isEmpty())
-            <div class="alert alert-warning small mb-0">
-                Belum ada permohonan berstatus <strong>Aktif di Lab</strong>. Mahasiswa hanya dapat mengisi logbook setelah disetujui PLP/Ka.Lab &amp; KPS serta mengisi FORM Analisis.
-            </div>
-        @else
-            <form method="POST" action="{{ route('logbooks.store') }}">
-                @csrf
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Pilih Kode Registrasi Lab</label>
-                        <select name="lab_registration_id" id="logRegSelect" class="form-select form-select-sm" required>
-                            @foreach($activeRegistrations as $reg)
-                                <option value="{{ $reg->id }}" {{ request('registration_id') == $reg->id ? 'selected' : '' }}>
-                                    {{ $reg->registration_code }} — {{ $reg->student_name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold">Tanggal</label>
-                        <input type="date" name="log_date" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold">Jam Masuk</label>
-                        <input type="time" name="check_in_time" class="form-control form-control-sm" value="08:30" required>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold">Jam Keluar</label>
-                        <input type="time" name="check_out_time" class="form-control form-control-sm" value="12:00">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold">Kondisi Ruang Lab</label>
-                        <input type="text" name="lab_condition" class="form-control form-control-sm" value="Bersih & Rapi" required>
-                    </div>
-
-                    <div class="col-md-12">
-                        <label class="form-label small fw-semibold">Uraian Aktivitas di Laboratorium</label>
-                        <input type="text" name="activity" class="form-control form-control-sm" placeholder="Contoh: Ekstraksi C-Organik Walkley & Black" required>
-                    </div>
-
-                    <!-- Dropdown Aset Alat Lab + Kondisi Alat -->
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Pilih Alat Lab (Dari Aset Lab)</label>
-                        <select name="lab_equipment_id" class="form-select form-select-sm">
-                            <option value="">-- Pilih Alat yang Tersedia --</option>
-                            @foreach($equipments as $eq)
-                                <option value="{{ $eq->id }}">
-                                    [{{ $eq->code }}] {{ $eq->name }} ({{ $eq->available_qty }}/{{ $eq->quantity }} unit — {{ $eq->conditionLabel() }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold">Kondisi Alat Dipakai</label>
-                        <select name="equipment_condition" class="form-select form-select-sm" required>
-                            <option value="baik">Baik / Normal</option>
-                            <option value="rusak_ringan">Rusak Ringan</option>
-                            <option value="rusak_berat">Rusak Berat</option>
-                        </select>
-                    </div>
-
-                    <!-- Bahan Kimia Otomatis dari FORM Analisis + Tombol (+) Tambah Bahan Opsional -->
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold">Bahan Kimia (Otomatis dari FORM Analisis + Tambahan Opsional)</label>
-                        <div class="input-group input-group-sm">
-                            <div class="form-control bg-light d-flex flex-wrap align-items-center gap-1" id="formChemicalsBox" style="min-height: 31px;">
-                                <span class="text-muted small">Memuat bahan dari FORM Analisis...</span>
-                            </div>
-                            <button type="button" id="btnAddExtraChem" class="btn btn-primary fw-bold" title="Tambah Bahan Kimia Tambahan (Opsional — Otomatis Masuk Invoice)">
-                                <i class="bi bi-plus-lg"></i> + Tambah Bahan
-                            </button>
-                        </div>
-                        <small class="text-muted" style="font-size: 0.72rem;">Klik tombol <strong>+</strong> jika ada pemakaian bahan kimia tambahan (otomatis menambah tagihan Invoice).</small>
-                    </div>
-
-                    <!-- Container Baris Tambahan Bahan Kimia (+) -->
-                    <div class="col-12 d-none" id="extraChemWrap">
-                        <div class="p-3 rounded-3 border border-primary bg-primary bg-opacity-10">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="fw-bold small text-primary"><i class="bi bi-eyedropper me-1"></i>Tambahan Bahan Kimia Opsional (Otomatis Masuk Invoice)</span>
-                                <span class="badge bg-primary font-mono" id="extraChemTotalBadge">Tambahan: Rp 0</span>
-                            </div>
-                            <div id="extraChemRows" class="d-flex flex-column gap-2"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-end mt-3">
-                    <button type="submit" class="btn btn-soil btn-sm fw-bold">
-                        <i class="bi bi-check-lg me-1"></i> Simpan Entri Logbook
-                    </button>
-                </div>
-            </form>
-        @endif
     </div>
 </div>
 
@@ -201,6 +102,121 @@
     @if($logbooks->hasPages())
         <div class="card-footer bg-white">{{ $logbooks->links() }}</div>
     @endif
+</div>
+
+<!-- Modal Isi Logbook Aktivitas Lab -->
+<div class="modal fade" id="createLogbookModal" tabindex="-1" aria-labelledby="createLogbookModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="createLogbookModalLabel">
+                    <i class="bi bi-pencil-square text-success me-2"></i>Isi Logbook Aktivitas Lab
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            @if($activeRegistrations->isEmpty())
+                <div class="modal-body">
+                    <div class="alert alert-warning small mb-0">
+                        Belum ada permohonan berstatus <strong>Aktif di Lab</strong>. Mahasiswa hanya dapat mengisi logbook setelah disetujui PLP/Ka.Lab &amp; KPS serta mengisi FORM Analisis.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            @else
+                <form method="POST" action="{{ route('logbooks.store') }}">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Pilih Kode Registrasi Lab</label>
+                                <select name="lab_registration_id" id="logRegSelect" class="form-select form-select-sm" required>
+                                    @foreach($activeRegistrations as $reg)
+                                        <option value="{{ $reg->id }}" {{ old('lab_registration_id', request('registration_id')) == $reg->id ? 'selected' : '' }}>
+                                            {{ $reg->registration_code }} — {{ $reg->student_name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Tanggal</label>
+                                <input type="date" name="log_date" class="form-control form-control-sm" value="{{ old('log_date', date('Y-m-d')) }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Jam Masuk</label>
+                                <input type="time" name="check_in_time" class="form-control form-control-sm" value="{{ old('check_in_time', '08:30') }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Jam Keluar</label>
+                                <input type="time" name="check_out_time" class="form-control form-control-sm" value="{{ old('check_out_time', '12:00') }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Kondisi Ruang Lab</label>
+                                <input type="text" name="lab_condition" class="form-control form-control-sm" value="{{ old('lab_condition', 'Bersih & Rapi') }}" required>
+                            </div>
+
+                            <div class="col-md-12">
+                                <label class="form-label small fw-semibold">Uraian Aktivitas di Laboratorium</label>
+                                <input type="text" name="activity" class="form-control form-control-sm" value="{{ old('activity') }}" placeholder="Contoh: Ekstraksi C-Organik Walkley & Black" required>
+                            </div>
+
+                            <!-- Dropdown Aset Alat Lab + Kondisi Alat -->
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Pilih Alat Lab (Dari Aset Lab)</label>
+                                <select name="lab_equipment_id" class="form-select form-select-sm">
+                                    <option value="">-- Pilih Alat yang Tersedia --</option>
+                                    @foreach($equipments as $eq)
+                                        <option value="{{ $eq->id }}" {{ old('lab_equipment_id') == $eq->id ? 'selected' : '' }}>
+                                            [{{ $eq->code }}] {{ $eq->name }} ({{ $eq->available_qty }}/{{ $eq->quantity }} unit — {{ $eq->conditionLabel() }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Kondisi Alat Dipakai</label>
+                                <select name="equipment_condition" class="form-select form-select-sm" required>
+                                    <option value="baik" {{ old('equipment_condition', 'baik') === 'baik' ? 'selected' : '' }}>Baik / Normal</option>
+                                    <option value="rusak_ringan" {{ old('equipment_condition') === 'rusak_ringan' ? 'selected' : '' }}>Rusak Ringan</option>
+                                    <option value="rusak_berat" {{ old('equipment_condition') === 'rusak_berat' ? 'selected' : '' }}>Rusak Berat</option>
+                                </select>
+                            </div>
+
+                            <!-- Bahan Kimia Otomatis dari FORM Analisis + Tombol (+) Tambah Bahan Opsional -->
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Bahan Kimia (Otomatis dari FORM Analisis + Tambahan Opsional)</label>
+                                <div class="input-group input-group-sm">
+                                    <div class="form-control bg-light d-flex flex-wrap align-items-center gap-1" id="formChemicalsBox" style="min-height: 31px;">
+                                        <span class="text-muted small">Memuat bahan dari FORM Analisis...</span>
+                                    </div>
+                                    <button type="button" id="btnAddExtraChem" class="btn btn-primary fw-bold" title="Tambah Bahan Kimia Tambahan (Opsional — Otomatis Masuk Invoice)">
+                                        <i class="bi bi-plus-lg"></i> + Tambah Bahan
+                                    </button>
+                                </div>
+                                <small class="text-muted" style="font-size: 0.72rem;">Klik tombol <strong>+</strong> jika ada pemakaian bahan kimia tambahan (otomatis menambah tagihan Invoice).</small>
+                            </div>
+
+                            <!-- Container Baris Tambahan Bahan Kimia (+) -->
+                            <div class="col-12 d-none" id="extraChemWrap">
+                                <div class="p-3 rounded-3 border border-primary bg-primary bg-opacity-10">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="fw-bold small text-primary"><i class="bi bi-eyedropper me-1"></i>Tambahan Bahan Kimia Opsional (Otomatis Masuk Invoice)</span>
+                                        <span class="badge bg-primary font-mono" id="extraChemTotalBadge">Tambahan: Rp 0</span>
+                                    </div>
+                                    <div id="extraChemRows" class="d-flex flex-column gap-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-soil btn-sm fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> Simpan Entri Logbook
+                        </button>
+                    </div>
+                </form>
+            @endif
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -287,4 +303,14 @@
         }
     })();
 </script>
+@if($errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createLogbookModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
 @endpush

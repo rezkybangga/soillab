@@ -719,5 +719,11 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('Buat Denda')
             ->assertSee('data-bs-target="#createFineModal"', false)
             ->assertSee('id="createFineModal"', false);
+
+        $this->actingAs($mhs)->get('/logbooks')
+            ->assertOk()
+            ->assertSee('Isi Entri Logbook')
+            ->assertSee('data-bs-target="#createLogbookModal"', false)
+            ->assertSee('id="createLogbookModal"', false);
     }
 }
