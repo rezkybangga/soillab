@@ -33,57 +33,11 @@
     </div>
 </div>
 
-<!-- Form Input Denda Kerusakan Alat -->
-<div class="card mb-4">
-    <div class="card-header bg-danger bg-opacity-10 text-danger">
-        <i class="bi bi-exclamation-octagon-fill me-2"></i>Bebankan Denda Kerusakan Alat ke Mahasiswa
-    </div>
-    <div class="card-body">
-        <form method="POST" action="{{ route('fines.store') }}" class="row g-3">
-            @csrf
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold">Mahasiswa / Kode Registrasi Lab</label>
-                <select name="lab_registration_id" class="form-select form-select-sm" required>
-                    <option value="">-- Pilih Mahasiswa --</option>
-                    @foreach($registrations as $reg)
-                        <option value="{{ $reg->id }}">{{ $reg->registration_code }} — {{ $reg->student_name }} ({{ $reg->student_nim }})</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold">Pilih Aset Alat yang Rusak</label>
-                <select name="lab_equipment_id" id="fineEqSelect" class="form-select form-select-sm" required>
-                    <option value="">-- Pilih Aset Alat --</option>
-                    @foreach($equipments as $eq)
-                        <option value="{{ $eq->id }}" data-cost="{{ (float)$eq->replacement_cost }}">
-                            [{{ $eq->code }}] {{ $eq->name }} (Nilai: Rp {{ number_format((float)$eq->replacement_cost, 0, ',', '.') }})
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Tingkat Kerusakan</label>
-                <select name="damage_level" class="form-select form-select-sm" required>
-                    @foreach($damageLevels as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Nominal Denda (Rp)</label>
-                <input type="number" min="1000" step="1000" name="amount" id="fineAmountInput" class="form-control form-control-sm font-mono fw-bold" value="150000" required>
-            </div>
-            <div class="col-md-10">
-                <label class="form-label small fw-semibold">Kronologi / Keterangan Kerusakan</label>
-                <input type="text" name="description" class="form-control form-control-sm" placeholder="Contoh: Elektroda pH Meter pecah saat pencucian sampel" required>
-            </div>
-            <div class="col-md-2 d-flex align-items-end">
-                <button type="submit" class="btn btn-sm btn-danger w-100 fw-bold">
-                    <i class="bi bi-hammer me-1"></i> Tetapkan Denda
-                </button>
-            </div>
-        </form>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Pembebanan denda kerusakan aset alat laboratorium otomatis masuk ke tagihan invoice mahasiswa.</div>
+    <button type="button" class="btn btn-danger btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createFineModal">
+        <i class="bi bi-hammer me-1"></i> Buat Denda
+    </button>
 </div>
 
 <!-- Filter + Tabel Denda -->
@@ -156,6 +110,71 @@
         <div class="card-footer bg-white">{{ $fines->links() }}</div>
     @endif
 </div>
+
+<!-- Modal Buat Denda Kerusakan Alat -->
+<div class="modal fade" id="createFineModal" tabindex="-1" aria-labelledby="createFineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('fines.store') }}">
+                @csrf
+                <div class="modal-header bg-danger bg-opacity-10 text-danger">
+                    <h6 class="modal-title fw-bold" id="createFineModalLabel">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i>Bebankan Denda Kerusakan Alat ke Mahasiswa
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Mahasiswa / Kode Registrasi Lab</label>
+                            <select name="lab_registration_id" class="form-select form-select-sm" required>
+                                <option value="">-- Pilih Mahasiswa --</option>
+                                @foreach($registrations as $reg)
+                                    <option value="{{ $reg->id }}" {{ old('lab_registration_id') == $reg->id ? 'selected' : '' }}>
+                                        {{ $reg->registration_code }} — {{ $reg->student_name }} ({{ $reg->student_nim }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Pilih Aset Alat yang Rusak</label>
+                            <select name="lab_equipment_id" id="fineEqSelect" class="form-select form-select-sm" required>
+                                <option value="">-- Pilih Aset Alat --</option>
+                                @foreach($equipments as $eq)
+                                    <option value="{{ $eq->id }}" data-cost="{{ (float)$eq->replacement_cost }}" {{ old('lab_equipment_id') == $eq->id ? 'selected' : '' }}>
+                                        [{{ $eq->code }}] {{ $eq->name }} (Nilai: Rp {{ number_format((float)$eq->replacement_cost, 0, ',', '.') }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Tingkat Kerusakan</label>
+                            <select name="damage_level" class="form-select form-select-sm" required>
+                                @foreach($damageLevels as $key => $label)
+                                    <option value="{{ $key }}" {{ old('damage_level', 'rusak_ringan') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Nominal Denda (Rp)</label>
+                            <input type="number" min="1000" step="1000" name="amount" id="fineAmountInput" class="form-control form-control-sm font-mono fw-bold" value="{{ old('amount', 150000) }}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Kronologi / Keterangan Kerusakan</label>
+                            <textarea name="description" rows="3" class="form-control form-control-sm" placeholder="Contoh: Elektroda pH Meter pecah saat pencucian sampel" required>{{ old('description') }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm btn-danger fw-bold">
+                        <i class="bi bi-hammer me-1"></i> Tetapkan Denda
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -163,16 +182,27 @@
     (function () {
         const eqSel = document.getElementById('fineEqSelect');
         const amtInput = document.getElementById('fineAmountInput');
-        if (!eqSel || !amtInput) return;
-        eqSel.addEventListener('change', function () {
-            const opt = eqSel.options[eqSel.selectedIndex];
-            if (opt && opt.dataset.cost) {
-                const cost = parseFloat(opt.dataset.cost);
-                if (cost > 0) {
-                    amtInput.value = Math.round(cost);
+        if (eqSel && amtInput) {
+            eqSel.addEventListener('change', function () {
+                const opt = eqSel.options[eqSel.selectedIndex];
+                if (opt && opt.dataset.cost) {
+                    const cost = parseFloat(opt.dataset.cost);
+                    if (cost > 0) {
+                        amtInput.value = Math.round(cost);
+                    }
                 }
-            }
-        });
+            });
+        }
     })();
 </script>
+@if($errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createFineModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
 @endpush

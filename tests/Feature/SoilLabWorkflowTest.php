@@ -713,5 +713,11 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('Tambah Alat Baru')
             ->assertSee('data-bs-target="#createEquipmentModal"', false)
             ->assertSee('id="createEquipmentModal"', false);
+
+        $this->actingAs($admin)->get('/fines')
+            ->assertOk()
+            ->assertSee('Buat Denda')
+            ->assertSee('data-bs-target="#createFineModal"', false)
+            ->assertSee('id="createFineModal"', false);
     }
 }
