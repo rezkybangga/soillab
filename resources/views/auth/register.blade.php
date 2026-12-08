@@ -34,8 +34,8 @@
 <div class="container" style="max-width: 640px;">
     <div class="card shadow-sm border-0 rounded-4">
         <div class="card-body p-4 p-md-5">
-            <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="bi bi-moisture text-success fs-3"></i>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <img src="{{ asset('images/logo-unej.png') }}" alt="Logo Universitas Jember" style="width: 44px; height: 44px; object-fit: contain;">
                 <div>
                     <h5 class="fw-bold mb-0">Registrasi Akun Mahasiswa SoilLab</h5>
                     <small class="text-muted">Laboratorium Ilmu Tanah — Universitas Jember &amp; Umum / Luar Kampus</small>

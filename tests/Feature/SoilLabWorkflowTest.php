@@ -602,4 +602,19 @@ class SoilLabWorkflowTest extends TestCase
 
         $this->assertSame('paid', $fine->fresh()->status);
     }
+
+    public function test_login_page_shows_unej_logo_and_hides_quick_access_accounts(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertOk()
+            ->assertSee('/images/logo-unej.png', false)
+            ->assertSee('Masuk ke SoilLab')
+            ->assertDontSee('Akun Akses Cepat')
+            ->assertDontSee('qwerty');
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('/images/logo-unej.png', false);
+    }
 }

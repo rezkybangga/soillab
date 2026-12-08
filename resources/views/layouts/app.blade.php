@@ -208,12 +208,12 @@
     <!-- Desktop Sidebar -->
     <aside class="soillab-sidebar">
         <div class="soillab-brand">
-            <div class="soillab-brand-icon">
-                <i class="bi bi-moisture"></i>
+            <div class="soillab-brand-icon bg-white rounded-3 p-1 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                <img src="{{ asset('images/logo-unej.png') }}" alt="Logo UNEJ" style="width: 36px; height: 36px; object-fit: contain;">
             </div>
             <div>
                 <div class="fw-bold fs-5 lh-1 text-white">SoilLab</div>
-                <small class="text-white-50" style="font-size: 0.72rem;">Lab Ilmu Tanah</small>
+                <small class="text-white-50" style="font-size: 0.72rem;">Lab Ilmu Tanah UNEJ</small>
             </div>
         </div>
 
