@@ -7,16 +7,30 @@
 @push('styles')
 <style>
     .cal-hero {
-        background: linear-gradient(120deg, #0f3d21 0%, #15803d 60%, #166534 100%);
+        background: linear-gradient(125deg, #072d1e 0%, #0f563b 55%, #15803d 100%);
         color: #fff;
-        border-radius: 16px;
-        padding: 1.25rem 1.5rem;
-        box-shadow: 0 10px 28px rgba(20, 83, 45, 0.18);
+        border-radius: 18px;
+        padding: 1.35rem 1.65rem;
+        box-shadow: 0 14px 32px -10px rgba(20, 83, 45, 0.25);
+        position: relative;
+        overflow: hidden;
         animation: fadeInUp 0.45s ease both;
     }
+    .cal-hero::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(circle at 90% 20%, rgba(255, 255, 255, 0.14) 0%, transparent 45%),
+                          repeating-radial-gradient(circle at 8% 115%, transparent 0, transparent 22px, rgba(255, 255, 255, 0.05) 23px, transparent 24px);
+        pointer-events: none;
+    }
+    .cal-hero > * {
+        position: relative;
+        z-index: 1;
+    }
     .pulse-dot {
-        width: 12px;
-        height: 12px;
+        width: 11px;
+        height: 11px;
         border-radius: 50%;
         display: inline-block;
         flex-shrink: 0;
@@ -42,43 +56,188 @@
         100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
     }
     .cal-kpi-card {
+        border-radius: 14px;
         transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
     .cal-kpi-card:hover {
         transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.12);
     }
-    .fc .fc-event.soillab-cal-event {
-        border-radius: 8px;
-        padding: 3px 7px;
-        font-weight: 600;
-        font-size: 0.78rem;
-        cursor: pointer;
-        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+
+    /* Modern FullCalendar Executive Theme */
+    .cal-surface-card {
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 10px 30px -16px rgba(15, 23, 42, 0.14);
+        overflow: hidden;
     }
-    .fc .fc-event.soillab-cal-event:hover {
-        transform: translateY(-2px) scale(1.01);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-        filter: brightness(1.04);
+    #soilLabCalendar {
+        --fc-border-color: #e9eef4;
+        --fc-today-bg-color: rgba(20, 108, 67, 0.06);
+        --fc-page-bg-color: #ffffff;
+        --fc-neutral-bg-color: #f8fafc;
+        --fc-list-event-hover-bg-color: #f1f5f9;
+        font-family: inherit;
+    }
+    #soilLabCalendar a {
+        text-decoration: none !important;
+        color: inherit;
+    }
+    .fc .fc-toolbar.fc-header-toolbar {
+        margin-bottom: 1.15rem !important;
+        flex-wrap: wrap;
+        gap: 0.75rem;
     }
     .fc .fc-toolbar-title {
-        font-size: 1.15rem !important;
+        font-size: 1.25rem !important;
         font-weight: 800;
-        color: #14532d;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+    .fc .fc-button {
+        border-radius: 9px !important;
+        font-size: 0.82rem !important;
+        font-weight: 600 !important;
+        padding: 0.42rem 0.85rem !important;
+        transition: all 0.18s ease !important;
+        box-shadow: none !important;
     }
     .fc .fc-button-primary {
-        background-color: #14532d !important;
-        border-color: #14532d !important;
+        background-color: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #334155 !important;
     }
-    .fc .fc-button-primary:hover, .fc .fc-button-active {
-        background-color: #15803d !important;
-        border-color: #15803d !important;
+    .fc .fc-button-primary:hover {
+        background-color: #f1f5f9 !important;
+        border-color: #94a3b8 !important;
+        color: #0f172a !important;
+    }
+    .fc .fc-button-primary.fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active {
+        background-color: #146c43 !important;
+        border-color: #146c43 !important;
+        color: #ffffff !important;
+        box-shadow: 0 6px 14px -6px rgba(20, 108, 67, 0.6) !important;
+    }
+    .fc .fc-button-group > .fc-button {
+        border-radius: 0 !important;
+    }
+    .fc .fc-button-group > .fc-button:first-child {
+        border-top-left-radius: 9px !important;
+        border-bottom-left-radius: 9px !important;
+    }
+    .fc .fc-button-group > .fc-button:last-child {
+        border-top-right-radius: 9px !important;
+        border-bottom-right-radius: 9px !important;
+    }
+    .fc .fc-view-harness {
+        border: 1px solid #e9eef4;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #ffffff;
+    }
+    .fc .fc-col-header-cell {
+        background-color: #f8fafc;
+        padding: 0.55rem 0 !important;
+    }
+    .fc .fc-col-header-cell-cushion {
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #64748b !important;
+    }
+    .fc .fc-day-sat .fc-col-header-cell-cushion,
+    .fc .fc-day-sun .fc-col-header-cell-cushion {
+        color: #94a3b8 !important;
+    }
+    .fc .fc-daygrid-day-top {
+        padding: 6px 8px 2px;
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+    .fc .fc-daygrid-day-number {
+        width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #334155 !important;
+        transition: background-color 0.15s ease;
+    }
+    .fc .fc-day-other .fc-daygrid-day-number {
+        color: #cbd5e1 !important;
+        font-weight: 500;
+    }
+    .fc .fc-day-today {
+        background-color: rgba(20, 108, 67, 0.05) !important;
+    }
+    .fc .fc-day-today .fc-daygrid-day-number {
+        background-color: #146c43;
+        color: #ffffff !important;
+        font-weight: 700;
+        box-shadow: 0 4px 10px -2px rgba(20, 108, 67, 0.55);
+    }
+    .fc .fc-daygrid-day-frame {
+        min-height: 102px;
+        padding-bottom: 4px;
+    }
+    .fc .fc-event.soillab-cal-event {
+        border-radius: 7px !important;
+        padding: 3px 8px !important;
+        margin: 1px 3px !important;
+        font-weight: 600 !important;
+        font-size: 0.75rem !important;
+        cursor: pointer;
+        border-width: 0 0 0 4px !important;
+        border-style: solid !important;
+        box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .fc .fc-event.cal-event-approved {
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+        border-left-color: #052e16 !important;
+        color: #ffffff !important;
+    }
+    .fc .fc-event.cal-event-pending {
+        background: linear-gradient(135deg, #fef08a 0%, #fde047 100%) !important;
+        border-left-color: #d97706 !important;
+        color: #78350f !important;
+    }
+    .fc .fc-event.soillab-cal-event:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16);
+        filter: brightness(1.03);
+    }
+    .fc .fc-daygrid-more-link {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #146c43 !important;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: #ecfdf5;
+    }
+    .fc .fc-list-day-cushion {
+        background-color: #f8fafc !important;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #0f172a;
     }
     .booking-item-card {
-        transition: transform 0.2s ease, background-color 0.2s ease;
+        border-left: 4px solid transparent;
+        transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+    .booking-item-card.booking-approved {
+        border-left-color: #16a34a;
+    }
+    .booking-item-card.booking-pending {
+        border-left-color: #f59e0b;
     }
     .booking-item-card:hover {
-        transform: translateX(4px);
+        transform: translateX(3px);
         background-color: #f8fafc;
     }
 </style>
@@ -95,6 +254,9 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('tv.monitoring') }}" target="_blank" class="btn btn-outline-light btn-sm fw-semibold">
+                <i class="bi bi-tv me-1"></i> Layar TV Lab
+            </a>
             <a href="{{ route('registrations.create') }}" class="btn btn-warning btn-sm fw-bold text-dark shadow-sm">
                 <i class="bi bi-calendar-plus me-1"></i> Booking Jadwal Lab
             </a>
@@ -109,10 +271,10 @@
             <div class="card-body d-flex justify-content-between align-items-center">
                 <div>
                     <div class="small text-muted fw-semibold">Total Jadwal Terdaftar</div>
-                    <div class="fs-3 fw-bold">{{ $totalBookings }}</div>
+                    <div class="fs-3 fw-bold text-dark">{{ $totalBookings }}</div>
                     <small class="text-muted">Seluruh pengguna lab aktif &amp; terjadwal</small>
                 </div>
-                <span class="badge bg-primary bg-opacity-10 text-primary p-3 rounded-3"><i class="bi bi-calendar2-check fs-4"></i></span>
+                <span class="badge bg-primary-subtle text-primary p-3 rounded-3"><i class="bi bi-calendar2-check fs-4"></i></span>
             </div>
         </div>
     </div>
@@ -126,7 +288,7 @@
                     <div class="fs-3 fw-bold text-success">{{ $approvedCount }}</div>
                     <small class="text-success fw-semibold">Booking Sah &amp; Nama Terkonfirmasi</small>
                 </div>
-                <span class="badge bg-success bg-opacity-10 text-success p-3 rounded-3"><i class="bi bi-check2-circle fs-4"></i></span>
+                <span class="badge bg-success-subtle text-success p-3 rounded-3"><i class="bi bi-check2-circle fs-4"></i></span>
             </div>
         </div>
     </div>
@@ -137,10 +299,10 @@
                     <div class="small text-muted fw-semibold d-flex align-items-center gap-2">
                         <span class="pulse-dot pulse-dot-amber"></span> Belum di-ACC PLP (Kuning)
                     </div>
-                    <div class="fs-3 fw-bold text-warning">{{ $pendingCount }}</div>
+                    <div class="fs-3 fw-bold text-warning-emphasis">{{ $pendingCount }}</div>
                     <small class="text-muted">Menunggu persetujuan PLP / Kepala Lab</small>
                 </div>
-                <span class="badge bg-warning bg-opacity-15 text-warning p-3 rounded-3"><i class="bi bi-hourglass-split fs-4"></i></span>
+                <span class="badge bg-warning-subtle text-warning-emphasis p-3 rounded-3"><i class="bi bi-hourglass-split fs-4"></i></span>
             </div>
         </div>
     </div>
@@ -148,14 +310,14 @@
 
 <!-- Keterangan Warna & Filter Cepat -->
 <div class="card mb-4 animate-rise" style="animation-delay: 0.2s;">
-    <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div class="d-flex flex-wrap align-items-center gap-3 small">
-            <strong class="text-dark"><i class="bi bi-info-circle-fill text-success me-1"></i>Keterangan Tanda Kalender:</strong>
-            <span class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded bg-success text-white fw-semibold">
-                <i class="bi bi-check-circle-fill"></i> Hijau (&check;) = Sudah di-ACC PLP / Ka.Lab
+    <div class="card-body py-2.5 px-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 small">
+            <strong class="text-dark me-1"><i class="bi bi-info-circle-fill text-success me-1"></i>Keterangan:</strong>
+            <span class="d-inline-flex align-items-center gap-2 px-2.5 py-1 rounded-pill bg-success-subtle text-success border border-success-subtle fw-semibold">
+                <i class="bi bi-check-circle-fill"></i> Hijau = Sudah di-ACC PLP / Ka.Lab
             </span>
-            <span class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded bg-warning text-dark fw-semibold">
-                <i class="bi bi-clock-fill"></i> Kuning (&\#9203;) = Belum di-ACC PLP (Menunggu)
+            <span class="d-inline-flex align-items-center gap-2 px-2.5 py-1 rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-semibold">
+                <i class="bi bi-clock-fill"></i> Kuning = Menunggu ACC PLP
             </span>
         </div>
 
@@ -170,8 +332,8 @@
 <div class="row g-4">
     <!-- FullCalendar Grid -->
     <div class="col-lg-8">
-        <div class="card animate-rise" style="animation-delay: 0.25s;">
-            <div class="card-body">
+        <div class="card cal-surface-card animate-rise" style="animation-delay: 0.25s;">
+            <div class="card-body p-3 p-md-4">
                 <div id="soilLabCalendar"></div>
             </div>
         </div>
@@ -179,37 +341,37 @@
 
     <!-- Daftar Pengguna Terjadwal di Samping Kalender -->
     <div class="col-lg-4">
-        <div class="card h-100 animate-rise" style="animation-delay: 0.3s;">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-people-fill text-success me-2"></i>Daftar Pengguna Terjadwal</span>
-                <span class="badge bg-light text-dark border">{{ $bookings->count() }}</span>
+        <div class="card cal-surface-card h-100 animate-rise" style="animation-delay: 0.3s;">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <span class="fw-bold"><i class="bi bi-people-fill text-success me-2"></i>Daftar Pengguna Terjadwal</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle" id="calListCount">{{ $bookings->count() }}</span>
             </div>
-            <div class="list-group list-group-flush overflow-auto" style="max-height: 620px;">
+            <div class="list-group list-group-flush overflow-auto" id="calBookingList" style="max-height: 670px;">
                 @forelse($bookings as $b)
                     @php
                         $acc = $b->plp_approved_at !== null;
                         $stu = $b->student;
                     @endphp
-                    <div class="list-group-item booking-item-card py-3">
+                    <div class="list-group-item booking-item-card {{ $acc ? 'booking-approved' : 'booking-pending' }} py-3" data-acc-status="{{ $acc ? 'approved' : 'pending' }}">
                         <div class="d-flex align-items-start gap-2">
                             @if($stu && $stu->hasProfilePhoto())
-                                <img src="{{ $stu->profilePhotoUrl() }}" alt="{{ $b->student_name }}" class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 38px; height: 38px;">
+                                <img src="{{ $stu->profilePhotoUrl() }}" alt="{{ $b->student_name }}" class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 40px; height: 40px;">
                             @else
-                                <span class="badge {{ $acc ? 'bg-success' : 'bg-warning text-dark' }} rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
+                                <span class="badge {{ $acc ? 'bg-success' : 'bg-warning text-dark' }} rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px;">
                                     {{ $stu ? $stu->initials() : mb_strtoupper(mb_substr($b->student_name, 0, 2)) }}
                                 </span>
                             @endif
 
                             <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex justify-content-between align-items-center gap-1">
-                                    <div class="fw-bold text-truncate">{{ $b->student_name }}</div>
-                                    <span class="badge {{ $acc ? 'bg-success' : 'bg-warning text-dark' }}" style="font-size: 0.68rem;">
+                                <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+                                    <div class="fw-bold text-dark text-truncate">{{ $b->student_name }}</div>
+                                    <span class="badge {{ $acc ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' }}" style="font-size: 0.68rem;">
                                         {{ $acc ? '✓ ACC PLP' : '⏳ Pending' }}
                                     </span>
                                 </div>
                                 <div class="small text-success fw-semibold">{{ $b->university }}</div>
                                 <div class="small text-muted">
-                                    <i class="bi bi-calendar3 me-1"></i>{{ $b->planned_start_date->format('d/m/Y') }} - {{ $b->planned_end_date->format('d/m/Y') }}
+                                    <i class="bi bi-calendar3 me-1"></i>{{ $b->planned_start_date->format('d/m/Y') }} &ndash; {{ $b->planned_end_date->format('d/m/Y') }}
                                 </div>
                                 <div class="small text-muted text-truncate">{{ $b->registration_code }} &middot; {{ $b->research_title }}</div>
                                 @if(auth()->user()?->isStaff() || $b->user_id === auth()->id())
@@ -285,6 +447,12 @@
         const calendar = new FullCalendar.Calendar(calEl, {
             initialView: 'dayGridMonth',
             locale: 'id',
+            firstDay: 1,
+            fixedWeekCount: false,
+            dayMaxEvents: 3,
+            moreLinkText: function (num) {
+                return '+' + num + ' jadwal lainnya';
+            },
             height: 'auto',
             headerToolbar: {
                 left: 'prev,next today',
@@ -360,6 +528,18 @@
             return list.filter(e => e.extendedProps && e.extendedProps.acc_status === activeFilter);
         }
 
+        function syncSidebarBookingList() {
+            const items = document.querySelectorAll('#calBookingList .booking-item-card');
+            let visibleCount = 0;
+            items.forEach(item => {
+                const match = activeFilter === 'all' || item.dataset.accStatus === activeFilter;
+                item.classList.toggle('d-none', !match);
+                if (match) visibleCount++;
+            });
+            const countEl = document.getElementById('calListCount');
+            if (countEl) countEl.textContent = visibleCount;
+        }
+
         document.querySelectorAll('.cal-filter-btn').forEach(btn => {
             btn.addEventListener('click', function () {
                 document.querySelectorAll('.cal-filter-btn').forEach(b => b.classList.remove('active'));
@@ -367,6 +547,7 @@
                 activeFilter = this.dataset.filter;
                 calendar.removeAllEvents();
                 calendar.addEventSource(filterEvents(rawEvents));
+                syncSidebarBookingList();
             });
         });
     });

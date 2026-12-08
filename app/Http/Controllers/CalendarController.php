@@ -73,7 +73,7 @@ class CalendarController extends Controller
                     'plp_approver' => $reg->plpApprover?->name,
                     'plp_approved_at' => $reg->plp_approved_at?->format('d/m/Y H:i') . ($reg->plp_approved_at ? ' WIB' : ''),
                     'plp_note' => $reg->plp_note,
-                    'avatar' => $student?->profile_photo,
+                    'avatar' => $student?->profilePhotoUrl(),
                     'initials' => $student ? $student->initials() : mb_strtoupper(mb_substr($reg->student_name, 0, 2)),
                     'can_view_detail' => $user ? ($user->isStaff() || $reg->user_id === $user->id) : false,
                     'detail_url' => route('registrations.show', $reg),
