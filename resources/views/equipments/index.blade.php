@@ -8,63 +8,11 @@
 @php $canManage = auth()->user()?->canManageLabData(); @endphp
 
 @if($canManage)
-<div class="card mb-4">
-    <div class="card-header"><i class="bi bi-plus-circle text-success me-2"></i>Tambah Aset Alat Laboratorium</div>
-    <div class="card-body">
-        <form method="POST" action="{{ route('equipments.store') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
-            @csrf
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Kode Alat</label>
-                <input type="text" name="code" class="form-control form-control-sm" placeholder="ALT-01" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Nama Peralatan</label>
-                <input type="text" name="name" class="form-control form-control-sm" placeholder="Contoh: Spektrofotometer UV-Vis" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Kategori</label>
-                <input type="text" name="category" class="form-control form-control-sm" value="Instrumen Analitik" required>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-semibold">Total</label>
-                <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="1" required>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-semibold">Tersedia</label>
-                <input type="number" min="0" name="available_qty" class="form-control form-control-sm" value="1" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Kondisi Saat Ini</label>
-                <select name="condition" class="form-select form-select-sm" required>
-                    @foreach($conditions as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Lokasi Penyimpanan</label>
-                <input type="text" name="location" class="form-control form-control-sm" placeholder="Meja Instrumen A1">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Nilai Penggantian (Rp)</label>
-                <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="500000" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Foto Alat (Opsional)</label>
-                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
-                <div class="text-muted" style="font-size: 0.7rem;">JPG/PNG/WEBP, maks 2 MB</div>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Catatan</label>
-                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Keterangan kalibrasi/kelengkapan">
-            </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-sm btn-soil w-100 fw-bold">
-                    <i class="bi bi-plus-lg me-1"></i> Simpan Alat
-                </button>
-            </div>
-        </form>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Kelola daftar aset alat laboratorium beserta kondisi, foto dokumentasi, dan nilai penggantiannya.</div>
+    <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createEquipmentModal">
+        <i class="bi bi-plus-circle me-1"></i> Tambah Alat Baru
+    </button>
 </div>
 @endif
 
@@ -259,5 +207,90 @@
             </div>
         </div>
     @endforeach
+
+    <!-- Modal Tambah Aset Alat Laboratorium -->
+    <div class="modal fade" id="createEquipmentModal" tabindex="-1" aria-labelledby="createEquipmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('equipments.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="modal-header">
+                        <h6 class="modal-title fw-bold" id="createEquipmentModalLabel">
+                            <i class="bi bi-plus-circle text-success me-2"></i>Tambah Aset Alat Laboratorium
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kode Alat</label>
+                                <input type="text" name="code" class="form-control form-control-sm" value="{{ old('code') }}" placeholder="ALT-01" required>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Nama Peralatan</label>
+                                <input type="text" name="name" class="form-control form-control-sm" value="{{ old('name') }}" placeholder="Contoh: Spektrofotometer UV-Vis" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kategori</label>
+                                <input type="text" name="category" class="form-control form-control-sm" value="{{ old('category', 'Instrumen Analitik') }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Total Unit</label>
+                                <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="{{ old('quantity', 1) }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold">Tersedia</label>
+                                <input type="number" min="0" name="available_qty" class="form-control form-control-sm" value="{{ old('available_qty', 1) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kondisi Saat Ini</label>
+                                <select name="condition" class="form-select form-select-sm" required>
+                                    @foreach($conditions as $key => $label)
+                                        <option value="{{ $key }}" {{ old('condition', 'baik') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Lokasi Penyimpanan</label>
+                                <input type="text" name="location" class="form-control form-control-sm" value="{{ old('location') }}" placeholder="Meja Instrumen A1">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nilai Penggantian / Denda (Rp)</label>
+                                <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="{{ old('replacement_cost', 500000) }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Foto Alat (Opsional)</label>
+                                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+                                <div class="text-muted" style="font-size: 0.72rem;">Format JPG/PNG/WEBP, maksimal 2 MB</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Catatan</label>
+                                <textarea name="notes" rows="2" class="form-control form-control-sm" placeholder="Keterangan kalibrasi/kelengkapan">{{ old('notes') }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-soil btn-sm fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> Simpan Alat
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endif
 @endsection
+
+@push('scripts')
+@if($canManage && $errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createEquipmentModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
+@endpush
