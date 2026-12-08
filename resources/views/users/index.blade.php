@@ -67,56 +67,11 @@
 @endif
 
 @if(auth()->user()?->isAdmin())
-<div class="card mb-4">
-    <div class="card-header"><i class="bi bi-person-plus-fill text-success me-2"></i>Tambah Pengguna Baru (Admin)</div>
-    <div class="card-body">
-        <form method="POST" action="{{ route('users.store') }}" class="row g-2 align-items-end">
-            @csrf
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Nama Lengkap</label>
-                <input type="text" name="name" class="form-control form-control-sm" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Username</label>
-                <input type="text" name="username" class="form-control form-control-sm" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Email</label>
-                <input type="email" name="email" class="form-control form-control-sm" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Role</label>
-                <select name="role" class="form-select form-select-sm" required>
-                    @foreach($roles as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Password</label>
-                <input type="password" name="password" class="form-control form-control-sm" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">NIM / NIP</label>
-                <input type="text" name="nim_nip" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Universitas / Instansi</label>
-                <input type="text" name="university" class="form-control form-control-sm" value="Universitas Jember">
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Program Studi</label>
-                <input type="text" name="prodi" class="form-control form-control-sm" value="Ilmu Tanah" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">No. HP</label>
-                <input type="text" name="phone" class="form-control form-control-sm">
-            </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-sm btn-soil w-100 fw-bold">Tambah Pengguna</button>
-            </div>
-        </form>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Kelola akun staf, dosen, dan persetujuan registrasi mahasiswa.</div>
+    <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+        <i class="bi bi-person-plus-fill me-1"></i> Buat Pengguna Baru
+    </button>
 </div>
 @endif
 
@@ -193,4 +148,86 @@
         <div class="card-footer bg-white">{{ $users->links() }}</div>
     @endif
 </div>
+
+@if(auth()->user()?->isAdmin())
+<!-- Modal Buat Pengguna Baru -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('users.store') }}">
+                @csrf
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold" id="createUserModalLabel">
+                        <i class="bi bi-person-plus-fill text-success me-2"></i>Tambah Pengguna Baru (Admin)
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Nama Lengkap</label>
+                            <input type="text" name="name" class="form-control form-control-sm" value="{{ old('name') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Username</label>
+                            <input type="text" name="username" class="form-control form-control-sm" value="{{ old('username') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email</label>
+                            <input type="email" name="email" class="form-control form-control-sm" value="{{ old('email') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Role</label>
+                            <select name="role" class="form-select form-select-sm" required>
+                                @foreach($roles as $key => $label)
+                                    <option value="{{ $key }}" {{ old('role') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Password</label>
+                            <input type="password" name="password" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">NIM / NIP</label>
+                            <input type="text" name="nim_nip" class="form-control form-control-sm" value="{{ old('nim_nip') }}">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold">Universitas / Instansi</label>
+                            <input type="text" name="university" class="form-control form-control-sm" value="{{ old('university', 'Universitas Jember') }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Program Studi</label>
+                            <input type="text" name="prodi" class="form-control form-control-sm" value="{{ old('prodi', 'Ilmu Tanah') }}" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">No. HP</label>
+                            <input type="text" name="phone" class="form-control form-control-sm" value="{{ old('phone') }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-soil btn-sm fw-bold">
+                        <i class="bi bi-check-lg me-1"></i> Tambah Pengguna
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 @endsection
+
+@push('scripts')
+@if(auth()->user()?->isAdmin() && $errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createUserModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
+@endpush
