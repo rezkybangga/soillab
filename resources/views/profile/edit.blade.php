@@ -32,6 +32,31 @@
         position: relative;
         z-index: 2;
     }
+    .profile-photo-trigger {
+        cursor: pointer;
+        position: relative;
+        display: inline-block;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .profile-photo-trigger:hover {
+        transform: scale(1.03);
+    }
+    .profile-photo-cam-badge {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #146c43;
+        color: #ffffff;
+        border: 2px solid #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
     .profile-info-item {
         display: flex;
         align-items: center;
@@ -83,16 +108,21 @@
         <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
             <div class="d-flex flex-wrap align-items-end gap-3">
                 <div class="profile-hero-avatar-wrap">
-                    @if($user->hasProfilePhoto())
-                        <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}"
-                            class="rounded-circle bg-white p-1 shadow border border-2 border-success object-fit-cover"
-                            style="width: 108px; height: 108px;">
-                    @else
-                        <div class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow border border-4 border-white fw-bold"
-                            style="width: 108px; height: 108px; font-size: 2.25rem;">
-                            {{ $user->initials() }}
-                        </div>
-                    @endif
+                    <div class="profile-photo-trigger" role="button" data-bs-toggle="modal" data-bs-target="#photoProfileModal" title="Klik foto untuk ganti atau hapus foto">
+                        @if($user->hasProfilePhoto())
+                            <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}"
+                                class="rounded-circle bg-white p-1 shadow border border-2 border-success object-fit-cover"
+                                style="width: 108px; height: 108px;">
+                        @else
+                            <div class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow border border-4 border-white fw-bold"
+                                style="width: 108px; height: 108px; font-size: 2.25rem;">
+                                {{ $user->initials() }}
+                            </div>
+                        @endif
+                        <span class="profile-photo-cam-badge" style="width: 30px; height: 30px; font-size: 0.78rem;">
+                            <i class="bi bi-camera-fill"></i>
+                        </span>
+                    </div>
                 </div>
                 <div class="pt-2">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -128,42 +158,22 @@
         <div class="card text-center mb-4 animate-rise">
             <div class="card-header"><i class="bi bi-person-badge-fill text-success me-2"></i>Foto Profil Saya</div>
             <div class="card-body d-flex flex-column align-items-center p-4">
-                <div class="position-relative mb-3">
+                <div class="profile-photo-trigger mb-2" role="button" data-bs-toggle="modal" data-bs-target="#photoProfileModal" title="Klik foto untuk unggah, ganti, atau hapus foto">
                     @if($user->hasProfilePhoto())
-                        <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}" id="profileAvatarPreview"
+                        <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}"
                             class="rounded-circle shadow-sm border border-3 border-success object-fit-cover"
-                            style="width: 140px; height: 140px;">
+                            style="width: 156px; height: 156px;">
                     @else
-                        <div id="profileAvatarPlaceholder"
-                            class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow-sm fw-bold"
-                            style="width: 140px; height: 140px; font-size: 2.75rem;">
+                        <div class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow-sm fw-bold"
+                            style="width: 156px; height: 156px; font-size: 3rem;">
                             {{ $user->initials() }}
                         </div>
-                        <img src="" alt="Preview" id="profileAvatarPreview"
-                            class="rounded-circle shadow-sm border border-3 border-success object-fit-cover d-none"
-                            style="width: 140px; height: 140px;">
                     @endif
+                    <span class="profile-photo-cam-badge">
+                        <i class="bi bi-camera-fill"></i>
+                    </span>
                 </div>
-
-                <form method="POST" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="w-100">
-                    @csrf
-                    <div class="mb-2">
-                        <input type="file" name="profile_photo" id="quickPhotoInput" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" required>
-                    </div>
-                    <button type="submit" class="btn btn-soil btn-sm w-100 fw-bold">
-                        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah / Ganti Foto
-                    </button>
-                </form>
-
-                @if($user->hasProfilePhoto())
-                    <form method="POST" action="{{ route('profile.photo.delete') }}" class="w-100 mt-2" onsubmit="return confirm('Hapus foto profil ini?')">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
-                            <i class="bi bi-trash me-1"></i> Hapus Foto
-                        </button>
-                    </form>
-                @endif
+                <small class="text-muted">Klik foto untuk kelola foto profil</small>
             </div>
         </div>
 
@@ -285,6 +295,59 @@
                 <button type="button" class="btn btn-outline-dark btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
                     <i class="bi bi-key me-1"></i> Ubah Password
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Pop-up Kelola Foto Profil -->
+<div class="modal fade" id="photoProfileModal" tabindex="-1" aria-labelledby="photoProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="photoProfileModalLabel">
+                    <i class="bi bi-camera-fill text-success me-2"></i>Kelola Foto Profil
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <div class="d-flex justify-content-center mb-3">
+                    @if($user->hasProfilePhoto())
+                        <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}" id="profileAvatarPreview"
+                            class="rounded-circle shadow-sm border border-3 border-success object-fit-cover"
+                            style="width: 164px; height: 164px;">
+                    @else
+                        <div id="profileAvatarPlaceholder"
+                            class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow-sm fw-bold"
+                            style="width: 164px; height: 164px; font-size: 3rem;">
+                            {{ $user->initials() }}
+                        </div>
+                        <img src="" alt="Preview" id="profileAvatarPreview"
+                            class="rounded-circle shadow-sm border border-3 border-success object-fit-cover d-none"
+                            style="width: 164px; height: 164px;">
+                    @endif
+                </div>
+
+                <form method="POST" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="text-start">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="quickPhotoInput" class="form-label small fw-semibold">Pilih Foto Baru (JPG/PNG/WEBP, maks. 2 MB)</label>
+                        <input type="file" name="profile_photo" id="quickPhotoInput" class="form-control form-control-sm" accept="image/jpeg,image/png,image/webp" required>
+                    </div>
+                    <button type="submit" class="btn btn-soil btn-sm w-100 fw-bold">
+                        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Unggah / Ganti Foto
+                    </button>
+                </form>
+
+                @if($user->hasProfilePhoto())
+                    <form method="POST" action="{{ route('profile.photo.delete') }}" class="mt-2" onsubmit="return confirm('Hapus foto profil ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="bi bi-trash me-1"></i> Hapus Foto
+                        </button>
+                    </form>
+                @endif
             </div>
         </div>
     </div>
@@ -433,6 +496,15 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const modalEl = document.getElementById('editProfileModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@elseif($errors->has('profile_photo'))
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('photoProfileModal');
         if (modalEl && typeof bootstrap !== 'undefined') {
             new bootstrap.Modal(modalEl).show();
         }

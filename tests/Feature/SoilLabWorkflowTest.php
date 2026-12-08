@@ -745,6 +745,8 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('Edit Profil')
             ->assertSee('data-bs-target="#editProfileModal"', false)
             ->assertSee('id="editProfileModal"', false)
+            ->assertSee('data-bs-target="#photoProfileModal"', false)
+            ->assertSee('id="photoProfileModal"', false)
             ->assertSee('id="changePasswordModal"', false);
     }
 }
