@@ -473,6 +473,14 @@ class SoilLabWorkflowTest extends TestCase
         $this->assertNotNull($admin->profile_photo);
         $this->assertStringStartsWith('data:image/', $admin->profile_photo);
 
+        $this->actingAs($admin)->get('/profile')
+            ->assertOk()
+            ->assertSee("/media/users/{$admin->id}/photo", false)
+            ->assertDontSee('src="data:image/', false);
+
+        $mediaRes = $this->actingAs($admin)->get("/media/users/{$admin->id}/photo")->assertOk();
+        $this->assertStringStartsWith('image/', (string) $mediaRes->headers->get('content-type'));
+
         $this->actingAs($admin)->delete('/profile/photo')->assertRedirect();
         $this->assertNull($admin->fresh()->profile_photo);
 
@@ -664,7 +672,12 @@ class SoilLabWorkflowTest extends TestCase
         $this->actingAs($mhs)->get('/equipments')
             ->assertOk()
             ->assertSee('ALT-FOTO-01')
-            ->assertSee('photoEqModal' . $eq->id);
+            ->assertSee('photoEqModal' . $eq->id)
+            ->assertSee("/media/equipments/{$eq->id}/photo", false)
+            ->assertDontSee('src="data:image/', false);
+
+        $eqMediaRes = $this->actingAs($mhs)->get("/media/equipments/{$eq->id}/photo")->assertOk();
+        $this->assertStringStartsWith('image/', (string) $eqMediaRes->headers->get('content-type'));
 
         $this->actingAs($plp)->put("/equipments/{$eq->id}", [
             'code' => $eq->code,

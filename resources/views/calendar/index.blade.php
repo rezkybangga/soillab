@@ -193,7 +193,7 @@
                     <div class="list-group-item booking-item-card py-3">
                         <div class="d-flex align-items-start gap-2">
                             @if($stu && $stu->hasProfilePhoto())
-                                <img src="{{ $stu->profile_photo }}" alt="{{ $b->student_name }}" class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 38px; height: 38px;">
+                                <img src="{{ $stu->profilePhotoUrl() }}" alt="{{ $b->student_name }}" class="rounded-circle object-fit-cover border flex-shrink-0" style="width: 38px; height: 38px;">
                             @else
                                 <span class="badge {{ $acc ? 'bg-success' : 'bg-warning text-dark' }} rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px;">
                                     {{ $stu ? $stu->initials() : mb_strtoupper(mb_substr($b->student_name, 0, 2)) }}

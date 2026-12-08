@@ -51,6 +51,18 @@ class LabEquipment extends Model
         return !empty($this->photo);
     }
 
+    public function photoUrl(): ?string
+    {
+        if (!$this->hasPhoto()) {
+            return null;
+        }
+
+        return route('media.equipment-photo', [
+            'equipment' => $this->id,
+            'v' => $this->updated_at?->timestamp ?? 1,
+        ]);
+    }
+
     public function conditionBadge(): string
     {
         return match ($this->condition) {

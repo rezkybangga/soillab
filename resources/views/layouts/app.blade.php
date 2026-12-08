@@ -349,7 +349,7 @@
                     <div class="dropdown">
                         <button class="btn btn-light border btn-sm dropdown-toggle d-flex align-items-center gap-2 py-1 px-2" type="button" data-bs-toggle="dropdown">
                             @if($user->hasProfilePhoto())
-                                <img src="{{ $user->profile_photo }}" alt="{{ $user->name }}" class="rounded-circle object-fit-cover border" style="width: 28px; height: 28px;">
+                                <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}" class="rounded-circle object-fit-cover border" style="width: 28px; height: 28px;">
                             @else
                                 <span class="badge bg-success rounded-pill">{{ $user->initials() }}</span>
                             @endif
@@ -535,6 +535,64 @@
         setInterval(updateLiveClock, 1000);
         setInterval(fetchSystemMetrics, 10000);
     })();
+
+    window.soillabAttachImageCompressor = function (inputEl, maxSide, quality, onPreview) {
+        if (!inputEl) return;
+        inputEl.addEventListener('change', function () {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file || !file.type || !file.type.startsWith('image/')) return;
+
+            const objectUrl = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () {
+                try {
+                    const srcW = Math.max(1, img.naturalWidth || img.width);
+                    const srcH = Math.max(1, img.naturalHeight || img.height);
+                    const limit = maxSide || 480;
+                    const scale = Math.max(srcW, srcH) > limit ? (limit / Math.max(srcW, srcH)) : 1;
+                    const dstW = Math.max(1, Math.round(srcW * scale));
+                    const dstH = Math.max(1, Math.round(srcH * scale));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = dstW;
+                    canvas.height = dstH;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        URL.revokeObjectURL(objectUrl);
+                        return;
+                    }
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, dstW, dstH);
+                    ctx.drawImage(img, 0, 0, dstW, dstH);
+
+                    if (typeof onPreview === 'function') {
+                        onPreview(canvas.toDataURL('image/jpeg', quality || 0.82));
+                    }
+
+                    canvas.toBlob(function (blob) {
+                        URL.revokeObjectURL(objectUrl);
+                        if (!blob || typeof DataTransfer === 'undefined') return;
+                        if (blob.size < file.size || scale < 1) {
+                            const compressedName = (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg';
+                            const compressedFile = new File([blob], compressedName, {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            });
+                            const dt = new DataTransfer();
+                            dt.items.add(compressedFile);
+                            inputEl.files = dt.files;
+                        }
+                    }, 'image/jpeg', quality || 0.82);
+                } catch (err) {
+                    URL.revokeObjectURL(objectUrl);
+                }
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(objectUrl);
+            };
+            img.src = objectUrl;
+        });
+    };
 </script>
 @stack('scripts')
 </body>

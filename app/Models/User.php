@@ -86,6 +86,18 @@ class User extends Authenticatable
         return !empty($this->profile_photo);
     }
 
+    public function profilePhotoUrl(): ?string
+    {
+        if (!$this->hasProfilePhoto()) {
+            return null;
+        }
+
+        return route('media.user-photo', [
+            'user' => $this->id,
+            'v' => $this->updated_at?->timestamp ?? 1,
+        ]);
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];

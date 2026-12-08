@@ -100,4 +100,31 @@ class ProfilePhotoService
         $mime = $file->getMimeType() ?: 'image/jpeg';
         return 'data:' . $mime . ';base64,' . base64_encode($raw);
     }
+
+    /**
+     * Decode a stored data URI (`data:image/...;base64,...`) into binary payload & MIME type
+     * so images can be served via dedicated HTTP endpoints rather than inlined in HTML.
+     *
+     * @return array{mime: string, binary: string}|null
+     */
+    public static function decodeDataUri(?string $dataUri): ?array
+    {
+        if (!is_string($dataUri) || $dataUri === '') {
+            return null;
+        }
+
+        if (!preg_match('/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s', $dataUri, $matches)) {
+            return null;
+        }
+
+        $binary = base64_decode($matches[2], true);
+        if ($binary === false || $binary === '') {
+            return null;
+        }
+
+        return [
+            'mime' => $matches[1],
+            'binary' => $binary,
+        ];
+    }
 }

@@ -149,14 +149,54 @@
         if (photoInput && img && icon) {
             photoInput.addEventListener('change', function (e) {
                 const file = e.target.files && e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = function (ev) {
-                    img.src = ev.target.result;
-                    img.classList.remove('d-none');
-                    icon.classList.add('d-none');
+                if (!file || !file.type || !file.type.startsWith('image/')) return;
+
+                const objectUrl = URL.createObjectURL(file);
+                const imageObj = new Image();
+                imageObj.onload = function () {
+                    try {
+                        const srcW = Math.max(1, imageObj.naturalWidth || imageObj.width);
+                        const srcH = Math.max(1, imageObj.naturalHeight || imageObj.height);
+                        const limit = 360;
+                        const scale = Math.max(srcW, srcH) > limit ? (limit / Math.max(srcW, srcH)) : 1;
+                        const dstW = Math.max(1, Math.round(srcW * scale));
+                        const dstH = Math.max(1, Math.round(srcH * scale));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = dstW;
+                        canvas.height = dstH;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            URL.revokeObjectURL(objectUrl);
+                            return;
+                        }
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, dstW, dstH);
+                        ctx.drawImage(imageObj, 0, 0, dstW, dstH);
+
+                        img.src = canvas.toDataURL('image/jpeg', 0.82);
+                        img.classList.remove('d-none');
+                        icon.classList.add('d-none');
+
+                        canvas.toBlob(function (blob) {
+                            URL.revokeObjectURL(objectUrl);
+                            if (!blob || typeof DataTransfer === 'undefined') return;
+                            if (blob.size < file.size || scale < 1) {
+                                const compressedName = (file.name || 'avatar').replace(/\.[^.]+$/, '') + '.jpg';
+                                const compressedFile = new File([blob], compressedName, {
+                                    type: 'image/jpeg',
+                                    lastModified: Date.now()
+                                });
+                                const dt = new DataTransfer();
+                                dt.items.add(compressedFile);
+                                photoInput.files = dt.files;
+                            }
+                        }, 'image/jpeg', 0.82);
+                    } catch (err) {
+                        URL.revokeObjectURL(objectUrl);
+                    }
                 };
-                reader.readAsDataURL(file);
+                imageObj.src = objectUrl;
             });
         }
     })();

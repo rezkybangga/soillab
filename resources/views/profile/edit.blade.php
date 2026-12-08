@@ -13,7 +13,7 @@
             <div class="card-body d-flex flex-column align-items-center justify-content-center p-4">
                 <div class="position-relative mb-3">
                     @if($user->hasProfilePhoto())
-                        <img src="{{ $user->profile_photo }}" alt="{{ $user->name }}" id="profileAvatarPreview"
+                        <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}" id="profileAvatarPreview"
                             class="rounded-circle shadow border border-3 border-success object-fit-cover"
                             style="width: 148px; height: 148px;">
                     @else
@@ -93,7 +93,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Ganti Foto Sekaligus (Opsional)</label>
-                            <input type="file" name="profile_photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                            <input type="file" name="profile_photo" id="biodataPhotoInput" class="form-control" accept="image/jpeg,image/png,image/webp">
                         </div>
                     </div>
                     <div class="d-flex justify-content-end mt-4">
@@ -136,20 +136,31 @@
 <script>
     (function () {
         const input = document.getElementById('quickPhotoInput');
+        const biodataInput = document.getElementById('biodataPhotoInput');
         const preview = document.getElementById('profileAvatarPreview');
         const placeholder = document.getElementById('profileAvatarPlaceholder');
-        if (!input || !preview) return;
-        input.addEventListener('change', function (e) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function (ev) {
-                preview.src = ev.target.result;
-                preview.classList.remove('d-none');
-                if (placeholder) placeholder.classList.add('d-none');
-            };
-            reader.readAsDataURL(file);
-        });
+
+        function showPreview(dataUrl) {
+            if (!preview) return;
+            preview.src = dataUrl;
+            preview.classList.remove('d-none');
+            if (placeholder) placeholder.classList.add('d-none');
+        }
+
+        if (typeof window.soillabAttachImageCompressor === 'function') {
+            window.soillabAttachImageCompressor(input, 360, 0.82, showPreview);
+            window.soillabAttachImageCompressor(biodataInput, 360, 0.82, showPreview);
+        } else if (input && preview) {
+            input.addEventListener('change', function (e) {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    showPreview(ev.target.result);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
     })();
 </script>
 @endpush

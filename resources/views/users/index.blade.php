@@ -27,7 +27,7 @@
                         <td>
                             <div class="d-flex align-items-center gap-2">
                                 @if($pu->hasProfilePhoto())
-                                    <img src="{{ $pu->profile_photo }}" alt="{{ $pu->name }}" class="rounded-circle object-fit-cover border" style="width: 34px; height: 34px;">
+                                    <img src="{{ $pu->profilePhotoUrl() }}" alt="{{ $pu->name }}" class="rounded-circle object-fit-cover border" style="width: 34px; height: 34px;">
                                 @else
                                     <span class="badge bg-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">{{ $pu->initials() }}</span>
                                 @endif
@@ -95,7 +95,7 @@
                         <td>
                             <div class="d-flex align-items-center gap-2">
                                 @if($u->hasProfilePhoto())
-                                    <img src="{{ $u->profile_photo }}" alt="{{ $u->name }}" class="rounded-circle object-fit-cover border" style="width: 32px; height: 32px;">
+                                    <img src="{{ $u->profilePhotoUrl() }}" alt="{{ $u->name }}" class="rounded-circle object-fit-cover border" style="width: 32px; height: 32px;">
                                 @else
                                     <span class="badge bg-success bg-opacity-75 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">{{ $u->initials() }}</span>
                                 @endif

@@ -12,6 +12,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LabEquipmentController;
 use App\Http\Controllers\LabRegistrationController;
 use App\Http\Controllers\LogbookController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemMetricsController;
 use App\Http\Controllers\UserManagementController;
@@ -55,6 +56,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
     Route::delete('/profile/photo', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.delete');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    // Penyajian Media Foto Tersimpan (Menghindari HTML Payload Terlalu Besar di Serverless)
+    Route::get('/media/users/{user}/photo', [MediaController::class, 'userPhoto'])->name('media.user-photo');
+    Route::get('/media/equipments/{equipment}/photo', [MediaController::class, 'equipmentPhoto'])->name('media.equipment-photo');
 
     // Alur Pendaftaran & Analisa Lab Tanah
     Route::get('/registrations', [LabRegistrationController::class, 'index'])->name('registrations.index');

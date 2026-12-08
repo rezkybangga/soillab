@@ -61,7 +61,7 @@
                         <td>
                             @if($eq->hasPhoto())
                                 <img
-                                    src="{{ $eq->photo }}"
+                                    src="{{ $eq->photoUrl() }}"
                                     alt="Foto {{ $eq->name }}"
                                     class="rounded border object-fit-cover shadow-sm"
                                     style="width: 56px; height: 56px; cursor: pointer;"
@@ -117,7 +117,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body text-center bg-light">
-                        <img src="{{ $eq->photo }}" alt="Foto {{ $eq->name }}" class="img-fluid rounded border shadow-sm" style="max-height: 440px;">
+                        <img src="{{ $eq->photoUrl() }}" alt="Foto {{ $eq->name }}" class="img-fluid rounded border shadow-sm" style="max-height: 440px;">
                     </div>
                 </div>
             </div>
@@ -178,7 +178,7 @@
                                     <label class="form-label small fw-semibold">Foto Dokumentasi Alat (Opsional)</label>
                                     <div class="d-flex flex-wrap align-items-center gap-3">
                                         @if($eq->hasPhoto())
-                                            <img src="{{ $eq->photo }}" alt="Foto {{ $eq->name }}" class="rounded border object-fit-cover" style="width: 72px; height: 72px;">
+                                            <img src="{{ $eq->photoUrl() }}" alt="Foto {{ $eq->name }}" class="rounded border object-fit-cover" style="width: 72px; height: 72px;">
                                         @endif
                                         <div class="flex-grow-1">
                                             <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
@@ -283,6 +283,15 @@
 @endsection
 
 @push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof window.soillabAttachImageCompressor === 'function') {
+            document.querySelectorAll('input[type="file"][name="photo"]').forEach(function (el) {
+                window.soillabAttachImageCompressor(el, 800, 0.82);
+            });
+        }
+    });
+</script>
 @if($canManage && $errors->any())
 <script>
     document.addEventListener('DOMContentLoaded', function () {
