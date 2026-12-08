@@ -738,5 +738,13 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('Isi Entri Logbook')
             ->assertSee('data-bs-target="#createLogbookModal"', false)
             ->assertSee('id="createLogbookModal"', false);
+
+        $this->actingAs($admin)->get('/profile')
+            ->assertOk()
+            ->assertSee('Biodata &amp; Informasi Profil', false)
+            ->assertSee('Edit Profil')
+            ->assertSee('data-bs-target="#editProfileModal"', false)
+            ->assertSee('id="editProfileModal"', false)
+            ->assertSee('id="changePasswordModal"', false);
     }
 }
