@@ -11,6 +11,7 @@ use App\Http\Controllers\EquipmentReportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LabEquipmentController;
 use App\Http\Controllers\LabRegistrationController;
+use App\Http\Controllers\LabRoomController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
@@ -109,6 +110,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipments', [LabEquipmentController::class, 'store'])->name('equipments.store');
     Route::put('/equipments/{equipment}', [LabEquipmentController::class, 'update'])->name('equipments.update');
     Route::delete('/equipments/{equipment}', [LabEquipmentController::class, 'destroy'])->name('equipments.destroy');
+
+    // Master Ruang Lab (Admin / PLP / Kepala Lab)
+    Route::get('/lab-rooms', [LabRoomController::class, 'index'])->name('lab-rooms.index');
+    Route::post('/lab-rooms', [LabRoomController::class, 'store'])->name('lab-rooms.store');
+    Route::put('/lab-rooms/{labRoom}', [LabRoomController::class, 'update'])->name('lab-rooms.update');
+    Route::delete('/lab-rooms/{labRoom}', [LabRoomController::class, 'destroy'])->name('lab-rooms.destroy');
 
     // Denda Kerusakan Alat (Khusus PLP, Ka.Lab, Bendahara, Admin)
     Route::get('/fines', [EquipmentFineController::class, 'index'])->name('fines.index');

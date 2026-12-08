@@ -52,6 +52,7 @@ class TvMonitoringController extends Controller
 
         $registrations = LabRegistration::with([
             'student',
+            'labRoom',
             'logbooks.equipment',
             'logbooks.chemical',
             'chemicalItems.chemical',
@@ -177,6 +178,7 @@ class TvMonitoringController extends Controller
             return [
                 'id' => $reg->id,
                 'registration_code' => $reg->registration_code,
+                'lab_room' => $reg->labRoom?->name,
                 'student_name' => $reg->student_name,
                 'student_nim' => $reg->student_nim,
                 'university' => $reg->university ?? 'Universitas Jember',

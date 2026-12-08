@@ -581,7 +581,7 @@
                 @forelse($cards as $card)
                     <article class="tv-card tv-card--{{ $card['state'] }}" data-state="{{ $card['state'] }}">
                         <div class="tv-portrait-box">
-                            <span class="tv-reg-chip">{{ $card['registration_code'] }}</span>
+                            <span class="tv-reg-chip">{{ $card['registration_code'] }}@if(!empty($card['lab_room'])) &bull; {{ \Illuminate\Support\Str::limit($card['lab_room'], 22) }}@endif</span>
                             @if($card['photo_url'])
                                 <img src="{{ $card['photo_url'] }}" alt="{{ $card['student_name'] }}" class="tv-portrait-img">
                             @else
@@ -731,10 +731,12 @@
                         ? `<img src="${escapeHtml(card.photo_url)}" alt="${escapeHtml(card.student_name)}" class="tv-portrait-img">`
                         : `<div class="tv-portrait-initials">${escapeHtml(card.initials)}</div>`;
 
+                    const roomTag = card.lab_room ? ` &bull; ${escapeHtml(String(card.lab_room).slice(0, 22))}` : '';
+
                     return `
                         <article class="tv-card tv-card--${escapeHtml(card.state)}" data-state="${escapeHtml(card.state)}">
                             <div class="tv-portrait-box">
-                                <span class="tv-reg-chip">${escapeHtml(card.registration_code)}</span>
+                                <span class="tv-reg-chip">${escapeHtml(card.registration_code)}${roomTag}</span>
                                 ${portraitInner}
                             </div>
                             <div class="tv-card-name" title="${escapeHtml(card.student_name)}">${escapeHtml(card.student_name)}</div>

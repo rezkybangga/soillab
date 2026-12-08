@@ -269,6 +269,9 @@
                 <i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab
             </a>
             @if($user && $user->isStaff())
+            <a class="nav-link {{ request()->routeIs('lab-rooms.*') ? 'active' : '' }}" href="{{ route('lab-rooms.index') }}">
+                <i class="bi bi-door-open-fill"></i> Ruang Lab
+            </a>
             <a class="nav-link {{ request()->routeIs('parameters.*') ? 'active' : '' }}" href="{{ route('parameters.index') }}">
                 <i class="bi bi-sliders"></i> Parameter & Tarif Uji
             </a>
@@ -454,6 +457,7 @@
             @endif
             <a class="nav-link" href="{{ route('equipments.index') }}"><i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab</a>
             @if($user && $user->isStaff())
+            <a class="nav-link" href="{{ route('lab-rooms.index') }}"><i class="bi bi-door-open-fill"></i> Ruang Lab</a>
             <a class="nav-link" href="{{ route('parameters.index') }}"><i class="bi bi-sliders"></i> Parameter & Tarif</a>
             @endif
             <a class="nav-link" href="{{ route('notes.index') }}"><i class="bi bi-sticky-fill"></i> Catatan Pengguna</a>

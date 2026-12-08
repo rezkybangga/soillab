@@ -140,6 +140,20 @@ CREATE TABLE IF NOT EXISTS `analysis_parameters` (
   UNIQUE KEY `analysis_parameters_code_unique` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `lab_rooms` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(30) NOT NULL,
+  `name` varchar(150) NOT NULL,
+  `capacity` int unsigned NOT NULL DEFAULT 10,
+  `location` varchar(150) DEFAULT NULL,
+  `description` text,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `lab_rooms_code_unique` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `lab_registrations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `registration_code` varchar(40) NOT NULL,
@@ -154,6 +168,7 @@ CREATE TABLE IF NOT EXISTS `lab_registrations` (
   `sample_type` varchar(100) NOT NULL,
   `sample_origin` varchar(255) NOT NULL,
   `sample_count` int unsigned NOT NULL DEFAULT 1,
+  `lab_room_id` bigint unsigned DEFAULT NULL,
   `planned_start_date` date NOT NULL,
   `planned_end_date` date NOT NULL,
   `status` varchar(40) NOT NULL DEFAULT 'pending_plp',
@@ -176,6 +191,7 @@ CREATE TABLE IF NOT EXISTS `lab_registrations` (
   UNIQUE KEY `lab_registrations_registration_code_unique` (`registration_code`),
   UNIQUE KEY `lab_registrations_certificate_number_unique` (`certificate_number`),
   CONSTRAINT `lab_registrations_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `lab_registrations_lab_room_id_foreign` FOREIGN KEY (`lab_room_id`) REFERENCES `lab_rooms` (`id`) ON DELETE SET NULL,
   CONSTRAINT `lab_registrations_plp_approved_by_foreign` FOREIGN KEY (`plp_approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `lab_registrations_kps_approved_by_foreign` FOREIGN KEY (`kps_approved_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `lab_registrations_rejected_by_foreign` FOREIGN KEY (`rejected_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
@@ -426,9 +442,24 @@ CREATE TABLE IF NOT EXISTS `user_notes` (
   CONSTRAINT `user_notes_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `analysis_parameter_chemicals` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `analysis_parameter_id` bigint unsigned NOT NULL,
+  `chemical_id` bigint unsigned NOT NULL,
+  `default_quantity` decimal(10,2) NOT NULL DEFAULT 1.00,
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `param_chem_unique` (`analysis_parameter_id`, `chemical_id`),
+  CONSTRAINT `apc_param_foreign` FOREIGN KEY (`analysis_parameter_id`) REFERENCES `analysis_parameters` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `apc_chem_foreign` FOREIGN KEY (`chemical_id`) REFERENCES `chemicals` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `analysis_chemical_items` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `lab_registration_id` bigint unsigned NOT NULL,
+  `analysis_parameter_id` bigint unsigned DEFAULT NULL,
   `chemical_id` bigint unsigned NOT NULL,
   `quantity` decimal(12,2) NOT NULL DEFAULT 0.00,
   `unit` varchar(30) NOT NULL,
@@ -439,6 +470,7 @@ CREATE TABLE IF NOT EXISTS `analysis_chemical_items` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   CONSTRAINT `analysis_chemical_items_lab_registration_id_foreign` FOREIGN KEY (`lab_registration_id`) REFERENCES `lab_registrations` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `analysis_chemical_items_param_foreign` FOREIGN KEY (`analysis_parameter_id`) REFERENCES `analysis_parameters` (`id`) ON DELETE SET NULL,
   CONSTRAINT `analysis_chemical_items_chemical_id_foreign` FOREIGN KEY (`chemical_id`) REFERENCES `chemicals` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -453,7 +485,8 @@ INSERT IGNORE INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (5, '2026_01_02_000001_add_v2_soillab_features', 2),
 (6, '2026_01_03_000001_add_profile_photo_to_users_table', 3),
 (7, '2026_01_04_000001_add_v4_assets_logbook_fines', 4),
-(8, '2026_01_05_000001_add_photo_to_lab_equipments_table', 5);
+(8, '2026_01_05_000001_add_photo_to_lab_equipments_table', 5),
+(9, '2026_01_06_000001_add_lab_rooms_and_parameter_chemicals', 6);
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `role`, `nim_nip`, `prodi`, `phone`, `is_active`, `password`, `created_at`, `updated_at`) VALUES
 (1, 'Administrator SoilLab', 'admin', 'admin@soillab.id', 'admin', '198501012010011001', 'Ilmu Tanah', '081200000001', 1, '$2y$12$3.OoxGwLrIomoMcs6HwR4.TW58hMRVhVcLwpu0GJPw/Y0pvV4Xgke', NOW(), NOW()),
@@ -488,6 +521,28 @@ INSERT INTO `chemicals` (`id`, `code`, `name`, `formula`, `category`, `stock_qty
 (9, 'CHM-009', 'Hidrogen Peroksida', 'H2O2 (30%)', 'Oksidator', 2000.00, 1000.00, 'mL', 410.00, 'Kulkas Reagen F1', '2027-05-01', 'SmartLab', NOW(), NOW()),
 (10, 'CHM-010', 'Aquades / Air Bebas Ion', 'H2O', 'Pelarut', 80.00, 25.00, 'Liter', 12000.00, 'Gudang Pelarut G1', '2028-12-31', 'Lab Internal', NOW(), NOW())
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+INSERT INTO `lab_rooms` (`id`, `code`, `name`, `capacity`, `location`, `description`, `is_active`, `created_at`, `updated_at`) VALUES
+(1, 'RL-01', 'Ruang Lab 1 — Kimia & Kesuburan Tanah', 12, 'Gedung Lab Ilmu Tanah Lt. 1', 'Ruang pengujian pH, N-Total, P, K, C-Organik, dan KTK tanah.', 1, NOW(), NOW()),
+(2, 'RL-02', 'Ruang Lab 2 — Fisika & Konservasi Tanah', 10, 'Gedung Lab Ilmu Tanah Lt. 1', 'Ruang analisis tekstur tanah, bulk density, permeabilitas, dan kadar air.', 1, NOW(), NOW()),
+(3, 'RL-03', 'Ruang Lab 3 — Biologi & Preparasi Sampel Tanah', 12, 'Gedung Lab Ilmu Tanah Lt. 2', 'Ruang pengeringan, pengayakan, preparasi sampel, dan analisis biologi tanah.', 1, NOW(), NOW())
+ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
+
+INSERT IGNORE INTO `analysis_parameter_chemicals` (`analysis_parameter_id`, `chemical_id`, `default_quantity`, `notes`, `created_at`, `updated_at`) VALUES
+(1, 8, 10.00, 'Larutan pengekstrak KCl 1N per sampel', NOW(), NOW()),
+(1, 10, 0.25, 'Aquades pembilas elektroda & pengencer', NOW(), NOW()),
+(2, 1, 15.00, 'Destruksi Kjeldahl H2SO4 pekat', NOW(), NOW()),
+(2, 3, 10.00, 'Destilasi NaOH', NOW(), NOW()),
+(2, 7, 5.00, 'Penangkap amonia H3BO3', NOW(), NOW()),
+(3, 6, 2.00, 'Pereaksi Bray I NH4F', NOW(), NOW()),
+(3, 5, 10.00, 'Pengasaman larutan pengekstrak HCl', NOW(), NOW()),
+(4, 4, 15.00, 'Ekstraktan NH4OAc 1N', NOW(), NOW()),
+(5, 2, 3.00, 'Oksidator K2Cr2O7 Walkley & Black', NOW(), NOW()),
+(5, 1, 10.00, 'Asam Sulfat pekat reaksi eksoterm', NOW(), NOW()),
+(6, 9, 20.00, 'Penghancur bahan organik H2O2', NOW(), NOW()),
+(6, 10, 0.50, 'Aquades dispersi hidrometer/pipet', NOW(), NOW()),
+(7, 4, 20.00, 'Perkolasi NH4OAc 1N', NOW(), NOW()),
+(7, 3, 5.00, 'Destilasi penetapan KTK', NOW(), NOW());
 
 INSERT INTO `lab_equipments` (`id`, `code`, `name`, `category`, `quantity`, `available_qty`, `condition`, `location`, `replacement_cost`, `created_at`, `updated_at`) VALUES
 (1, 'ALT-PH-01', 'pH Meter Digital Hanna HI-2211', 'Instrumen Elektrometri', 3, 3, 'baik', 'Meja Instrumen A1', 4500000.00, NOW(), NOW()),

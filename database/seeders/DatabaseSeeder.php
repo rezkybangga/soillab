@@ -13,6 +13,7 @@ use App\Models\Invoice;
 use App\Models\LabEquipment;
 use App\Models\LabLogbook;
 use App\Models\LabRegistration;
+use App\Models\LabRoom;
 use App\Models\User;
 use App\Models\UserNote;
 use Illuminate\Database\Seeder;
@@ -190,6 +191,75 @@ class DatabaseSeeder extends Seeder
             LabEquipment::updateOrCreate(['code' => $eq['code']], $eq);
         }
 
+        // Master 3 Ruang Lab
+        $roomsData = [
+            [
+                'code' => 'RL-01',
+                'name' => 'Ruang Lab 1 — Kimia & Kesuburan Tanah',
+                'capacity' => 12,
+                'location' => 'Gedung Lab Ilmu Tanah Lt. 1',
+                'description' => 'Ruang pengujian pH, N-Total, P, K, C-Organik, dan KTK tanah.',
+                'is_active' => true,
+            ],
+            [
+                'code' => 'RL-02',
+                'name' => 'Ruang Lab 2 — Fisika & Konservasi Tanah',
+                'capacity' => 10,
+                'location' => 'Gedung Lab Ilmu Tanah Lt. 1',
+                'description' => 'Ruang analisis tekstur tanah, bulk density, permeabilitas, dan kadar air.',
+                'is_active' => true,
+            ],
+            [
+                'code' => 'RL-03',
+                'name' => 'Ruang Lab 3 — Biologi & Preparasi Sampel Tanah',
+                'capacity' => 12,
+                'location' => 'Gedung Lab Ilmu Tanah Lt. 2',
+                'description' => 'Ruang pengeringan, pengayakan, preparasi sampel, dan analisis biologi tanah.',
+                'is_active' => true,
+            ],
+        ];
+        $roomModels = [];
+        foreach ($roomsData as $rData) {
+            $roomModels[$rData['code']] = LabRoom::updateOrCreate(['code' => $rData['code']], $rData);
+        }
+
+        // Relasi Parameter Uji <-> Bahan Kimia Standar (Per 1 Sampel)
+        $paramChemMap = [
+            'SL-PH' => [
+                $chemModels['CHM-008']->id => ['default_quantity' => 10, 'notes' => 'Larutan pengekstrak KCl 1N per sampel'],
+                $chemModels['CHM-010']->id => ['default_quantity' => 0.25, 'notes' => 'Aquades pembilas elektroda & pengencer'],
+            ],
+            'SL-NTOT' => [
+                $chemModels['CHM-001']->id => ['default_quantity' => 15, 'notes' => 'Destruksi Kjeldahl H2SO4 pekat'],
+                $chemModels['CHM-003']->id => ['default_quantity' => 10, 'notes' => 'Destilasi NaOH'],
+                $chemModels['CHM-007']->id => ['default_quantity' => 5, 'notes' => 'Penangkap amonia H3BO3'],
+            ],
+            'SL-PBRAY' => [
+                $chemModels['CHM-006']->id => ['default_quantity' => 2, 'notes' => 'Pereaksi Bray I NH4F'],
+                $chemModels['CHM-005']->id => ['default_quantity' => 10, 'notes' => 'Pengasaman larutan pengekstrak HCl'],
+            ],
+            'SL-KDD' => [
+                $chemModels['CHM-004']->id => ['default_quantity' => 15, 'notes' => 'Ekstraktan NH4OAc 1N'],
+            ],
+            'SL-CORG' => [
+                $chemModels['CHM-002']->id => ['default_quantity' => 3, 'notes' => 'Oksidator K2Cr2O7 Walkley & Black'],
+                $chemModels['CHM-001']->id => ['default_quantity' => 10, 'notes' => 'Asam Sulfat pekat reaksi eksoterm'],
+            ],
+            'SL-TEK' => [
+                $chemModels['CHM-009']->id => ['default_quantity' => 20, 'notes' => 'Penghancur bahan organik H2O2'],
+                $chemModels['CHM-010']->id => ['default_quantity' => 0.50, 'notes' => 'Aquades dispersi hidrometer/pipet'],
+            ],
+            'SL-KTK' => [
+                $chemModels['CHM-004']->id => ['default_quantity' => 20, 'notes' => 'Perkolasi NH4OAc 1N'],
+                $chemModels['CHM-003']->id => ['default_quantity' => 5, 'notes' => 'Destilasi penetapan KTK'],
+            ],
+        ];
+        foreach ($paramChemMap as $pCode => $syncChems) {
+            if (isset($paramModels[$pCode])) {
+                $paramModels[$pCode]->chemicals()->syncWithoutDetaching($syncChems);
+            }
+        }
+
         // 1. Registrasi Selesai Penuh (Full Workflow Completed)
         $reg1 = LabRegistration::updateOrCreate(
             ['registration_code' => 'SL-2026-0001'],
@@ -204,6 +274,7 @@ class DatabaseSeeder extends Seeder
                 'sample_type' => 'Tanah Terganggu & Utuh',
                 'sample_origin' => 'Kec. Sumberjaya, Lampung Barat',
                 'sample_count' => 6,
+                'lab_room_id' => $roomModels['RL-01']->id,
                 'planned_start_date' => now()->subDays(25)->toDateString(),
                 'planned_end_date' => now()->subDays(5)->toDateString(),
                 'status' => 'completed',
@@ -368,6 +439,7 @@ class DatabaseSeeder extends Seeder
                 'sample_type' => 'Tanah Sawah Komposit',
                 'sample_origin' => 'Kec. Kalasan, Sleman',
                 'sample_count' => 8,
+                'lab_room_id' => $roomModels['RL-01']->id,
                 'planned_start_date' => now()->subDays(5)->toDateString(),
                 'planned_end_date' => now()->addDays(12)->toDateString(),
                 'status' => 'in_lab',
@@ -467,6 +539,7 @@ class DatabaseSeeder extends Seeder
                 'sample_type' => 'Tanah Utuh (Ring Sample)',
                 'sample_origin' => 'Kab. Tanjung Enim',
                 'sample_count' => 10,
+                'lab_room_id' => $roomModels['RL-02']->id,
                 'planned_start_date' => now()->addDays(2)->toDateString(),
                 'planned_end_date' => now()->addDays(16)->toDateString(),
                 'status' => 'pending_kps',
@@ -490,6 +563,7 @@ class DatabaseSeeder extends Seeder
                 'sample_type' => 'Tanah Andisol Komposit',
                 'sample_origin' => 'Kec. Cangkringan, Sleman',
                 'sample_count' => 5,
+                'lab_room_id' => $roomModels['RL-03']->id,
                 'planned_start_date' => now()->addDays(3)->toDateString(),
                 'planned_end_date' => now()->addDays(14)->toDateString(),
                 'status' => 'pending_plp',

@@ -12,6 +12,7 @@ class AnalysisChemicalItem extends Model
 
     protected $fillable = [
         'lab_registration_id',
+        'analysis_parameter_id',
         'chemical_id',
         'quantity',
         'unit',
@@ -32,6 +33,11 @@ class AnalysisChemicalItem extends Model
     public function registration(): BelongsTo
     {
         return $this->belongsTo(LabRegistration::class, 'lab_registration_id');
+    }
+
+    public function parameter(): BelongsTo
+    {
+        return $this->belongsTo(AnalysisParameter::class, 'analysis_parameter_id');
     }
 
     public function chemical(): BelongsTo

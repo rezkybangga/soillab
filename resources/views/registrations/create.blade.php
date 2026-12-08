@@ -65,6 +65,18 @@
                             <label class="form-label small fw-semibold">Jml Sampel</label>
                             <input type="number" name="sample_count" min="1" class="form-control" value="{{ old('sample_count', 5) }}" required>
                         </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Pilih Ruang Laboratorium</label>
+                            <select name="lab_room_id" class="form-select" required>
+                                <option value="">-- Pilih Ruang Lab (3 Ruang Tersedia) --</option>
+                                @foreach($rooms as $room)
+                                    <option value="{{ $room->id }}" {{ old('lab_room_id') == $room->id ? 'selected' : '' }}>
+                                        [{{ $room->code }}] {{ $room->name }} — Kapasitas {{ $room->capacity }} orang{{ $room->location ? ' (' . $room->location . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <small class="text-muted">Pilih ruang praktikum/pengujian yang sesuai dengan jenis analisis Anda.</small>
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Rencana Tanggal Masuk Lab</label>
                             <input type="date" name="planned_start_date" class="form-control" value="{{ old('planned_start_date', date('Y-m-d')) }}" required>

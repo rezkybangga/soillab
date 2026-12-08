@@ -70,6 +70,7 @@ class LabRegistration extends Model
         'sample_type',
         'sample_origin',
         'sample_count',
+        'lab_room_id',
         'planned_start_date',
         'planned_end_date',
         'status',
@@ -149,6 +150,11 @@ class LabRegistration extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function labRoom(): BelongsTo
+    {
+        return $this->belongsTo(LabRoom::class, 'lab_room_id');
     }
 
     public function plpApprover(): BelongsTo

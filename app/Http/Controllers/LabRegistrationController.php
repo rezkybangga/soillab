@@ -8,6 +8,7 @@ use App\Models\AnalysisParameter;
 use App\Models\Chemical;
 use App\Models\LabEquipment;
 use App\Models\LabRegistration;
+use App\Models\LabRoom;
 use App\Services\ActivityNoteService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,8 @@ class LabRegistrationController extends Controller
     public function create(): View
     {
         $parameters = AnalysisParameter::where('is_active', true)->orderBy('code')->get();
-        return view('registrations.create', compact('parameters'));
+        $rooms = LabRoom::where('is_active', true)->orderBy('code')->get();
+        return view('registrations.create', compact('parameters', 'rooms'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -43,6 +45,7 @@ class LabRegistrationController extends Controller
             'sample_type' => ['required', 'string', 'max:100'],
             'sample_origin' => ['required', 'string', 'max:255'],
             'sample_count' => ['required', 'integer', 'min:1', 'max:500'],
+            'lab_room_id' => ['nullable', 'exists:lab_rooms,id'],
             'planned_start_date' => ['required', 'date'],
             'planned_end_date' => ['required', 'date', 'after_or_equal:planned_start_date'],
         ]);
@@ -71,6 +74,7 @@ class LabRegistrationController extends Controller
             'sample_type' => $data['sample_type'],
             'sample_origin' => $data['sample_origin'],
             'sample_count' => $data['sample_count'],
+            'lab_room_id' => $data['lab_room_id'] ?? null,
             'planned_start_date' => $data['planned_start_date'],
             'planned_end_date' => $data['planned_end_date'],
             'status' => 'pending_plp',
@@ -93,12 +97,14 @@ class LabRegistrationController extends Controller
     {
         $registration->load([
             'student',
+            'labRoom',
             'plpApprover',
             'kpsApprover',
             'rejector',
             'items.parameter',
             'items.tester',
             'chemicalItems.chemical',
+            'chemicalItems.parameter',
             'logbooks.user',
             'logbooks.equipment',
             'logbooks.chemical',

@@ -30,7 +30,7 @@ class RegistrationTable extends Component
     {
         $user = Auth::user();
 
-        $query = LabRegistration::with(['student', 'plpApprover', 'kpsApprover', 'invoice', 'clearanceForm'])
+        $query = LabRegistration::with(['student', 'labRoom', 'plpApprover', 'kpsApprover', 'invoice', 'clearanceForm'])
             ->latest();
 
         if ($user && $user->role === 'mahasiswa') {

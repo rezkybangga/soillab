@@ -2,7 +2,7 @@
 
 @section('title', 'Parameter & Tarif Uji')
 @section('header_title', 'Master Parameter & Tarif Analisis Tanah')
-@section('header_subtitle', 'Daftar parameter uji laboratorium beserta metode dan tarif resmi Program Studi')
+@section('header_subtitle', 'Daftar parameter uji laboratorium beserta metode, bahan kimia standar, dan tarif resmi Program Studi')
 
 @section('content')
 @php
@@ -12,7 +12,7 @@
 
 @if($canManage)
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="small text-muted">Kelola daftar parameter uji tanah, metode analisis, dan tarif resmi laboratorium.</div>
+    <div class="small text-muted">Kelola daftar parameter uji tanah, metode analisis, kebutuhan bahan kimia standar, dan tarif resmi laboratorium.</div>
     <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createParameterModal">
         <i class="bi bi-plus-circle me-1"></i> Buat Parameter
     </button>
@@ -27,6 +27,7 @@
                     <th>Kode</th>
                     <th>Parameter Uji</th>
                     <th>Metode Analisis</th>
+                    <th>Bahan Kimia Standar</th>
                     <th>Satuan</th>
                     <th>Tarif / Sampel</th>
                     <th>Estimasi</th>
@@ -42,6 +43,15 @@
                         <td class="font-mono fw-bold text-success">{{ $param->code }}</td>
                         <td class="fw-semibold">{{ $param->name }}</td>
                         <td>{{ $param->method }}</td>
+                        <td>
+                            @forelse($param->chemicals as $pChem)
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-1">
+                                    {{ $pChem->name }} ({{ number_format((float)$pChem->pivot->default_quantity, 2, ',', '.') }} {{ $pChem->unit }})
+                                </span>
+                            @empty
+                                <span class="text-muted">-</span>
+                            @endforelse
+                        </td>
                         <td>{{ $param->unit }}</td>
                         <td class="font-mono fw-bold">Rp {{ number_format((float)$param->price, 0, ',', '.') }}</td>
                         <td>{{ $param->estimated_days }} hari</td>
@@ -74,12 +84,16 @@
 
 @if($canManage)
     @foreach($parameters as $param)
+        @php
+            $attachedMap = $param->chemicals->keyBy('id');
+        @endphp
         <div class="modal fade" id="editParamModal{{ $param->id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
                     <form method="POST" action="{{ route('parameters.update', $param) }}">
                         @csrf
                         @method('PUT')
+                        <input type="hidden" name="chemicals_submitted" value="1">
                         <div class="modal-header">
                             <h6 class="modal-title fw-bold">Edit Parameter Uji: {{ $param->code }}</h6>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -116,6 +130,38 @@
                                         <label class="form-check-label small fw-semibold" for="paramActive{{ $param->id }}">Parameter Aktif (ditampilkan di FORM Analisis)</label>
                                     </div>
                                 </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold text-primary">
+                                        <i class="bi bi-eyedropper me-1"></i>Bahan Kimia Standar per 1 Sampel (Otomatis Dimuat di FORM Analisis)
+                                    </label>
+                                    <div class="border rounded p-2 bg-light" style="max-height: 220px; overflow-y: auto;">
+                                        @foreach($allChemicals as $chem)
+                                            @php
+                                                $attached = $attachedMap->get($chem->id);
+                                                $defQty = $attached ? (float) $attached->pivot->default_quantity : 5;
+                                            @endphp
+                                            <div class="row g-2 align-items-center py-1 border-bottom border-white">
+                                                <div class="col-7">
+                                                    <div class="form-check mb-0">
+                                                        <input type="hidden" name="chemicals[{{ $chem->id }}][chemical_id]" value="{{ $chem->id }}">
+                                                        <input class="form-check-input" type="checkbox" name="chemicals[{{ $chem->id }}][selected]" value="1"
+                                                            id="editParam{{ $param->id }}Chem{{ $chem->id }}" {{ $attached ? 'checked' : '' }}>
+                                                        <label class="form-check-label small" for="editParam{{ $param->id }}Chem{{ $chem->id }}">
+                                                            <strong>{{ $chem->code }}</strong> &mdash; {{ $chem->name }}
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                                <div class="col-5">
+                                                    <div class="input-group input-group-sm">
+                                                        <input type="number" step="0.01" min="0.01" name="chemicals[{{ $chem->id }}][default_quantity]"
+                                                            class="form-control form-control-sm" value="{{ $defQty }}">
+                                                        <span class="input-group-text">{{ $chem->unit }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="modal-footer">
@@ -130,7 +176,7 @@
 
     <!-- Modal Tambah Parameter Analisis Baru -->
     <div class="modal fade" id="createParameterModal" tabindex="-1" aria-labelledby="createParameterModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form method="POST" action="{{ route('parameters.store') }}">
                     @csrf
@@ -165,6 +211,34 @@
                             <div class="col-md-3">
                                 <label class="form-label small fw-semibold">Estimasi (Hari)</label>
                                 <input type="number" name="estimated_days" class="form-control form-control-sm" value="{{ old('estimated_days', 2) }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold text-primary">
+                                    <i class="bi bi-eyedropper me-1"></i>Pilih Bahan Kimia yang Dibutuhkan per 1 Sampel (Opsional)
+                                </label>
+                                <div class="border rounded p-2 bg-light" style="max-height: 210px; overflow-y: auto;">
+                                    @foreach($allChemicals as $chem)
+                                        <div class="row g-2 align-items-center py-1 border-bottom border-white">
+                                            <div class="col-7">
+                                                <div class="form-check mb-0">
+                                                    <input type="hidden" name="chemicals[{{ $chem->id }}][chemical_id]" value="{{ $chem->id }}">
+                                                    <input class="form-check-input" type="checkbox" name="chemicals[{{ $chem->id }}][selected]" value="1"
+                                                        id="createParamChem{{ $chem->id }}">
+                                                    <label class="form-check-label small" for="createParamChem{{ $chem->id }}">
+                                                        <strong>{{ $chem->code }}</strong> &mdash; {{ $chem->name }}
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div class="col-5">
+                                                <div class="input-group input-group-sm">
+                                                    <input type="number" step="0.01" min="0.01" name="chemicals[{{ $chem->id }}][default_quantity]"
+                                                        class="form-control form-control-sm" value="5">
+                                                    <span class="input-group-text">{{ $chem->unit }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
                             </div>
                         </div>
                     </div>

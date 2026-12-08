@@ -32,29 +32,47 @@ class AnalysisFormBuilder extends Component
         $this->registration = $registration;
 
         $existingItems = $registration->items()->with('parameter')->get();
+        $existingChemicals = $registration->chemicalItems()->with('chemical')->get();
+
         if ($existingItems->isNotEmpty()) {
             foreach ($existingItems as $item) {
+                $paramChems = $existingChemicals
+                    ->where('analysis_parameter_id', $item->analysis_parameter_id)
+                    ->map(fn (AnalysisChemicalItem $chemItem) => [
+                        'chemical_id' => (string) $chemItem->chemical_id,
+                        'quantity' => (float) $chemItem->quantity,
+                        'unit' => $chemItem->unit,
+                        'unit_price' => (float) $chemItem->unit_price,
+                        'stock_qty' => (float) ($chemItem->chemical?->stock_qty ?? 0),
+                        'notes' => (string) ($chemItem->notes ?? ''),
+                    ])
+                    ->values()
+                    ->all();
+
                 $this->rows[] = [
                     'analysis_parameter_id' => (string) $item->analysis_parameter_id,
                     'sample_code' => $item->sample_code,
                     'sample_quantity' => (int) $item->sample_quantity,
                     'unit_price' => (float) $item->unit_price,
                     'notes' => (string) ($item->notes ?? ''),
+                    'chemicals' => $paramChems,
                 ];
             }
         } else {
-            $firstParam = AnalysisParameter::where('is_active', true)->orderBy('id')->first();
+            $firstParam = AnalysisParameter::with('chemicals')->where('is_active', true)->orderBy('id')->first();
+            $sampleQty = max(1, (int) $registration->sample_count);
             $this->rows[] = [
                 'analysis_parameter_id' => $firstParam ? (string) $firstParam->id : '',
-                'sample_code' => 'SMP-01..0' . max(1, (int) $registration->sample_count),
-                'sample_quantity' => max(1, (int) $registration->sample_count),
+                'sample_code' => 'SMP-01..0' . $sampleQty,
+                'sample_quantity' => $sampleQty,
                 'unit_price' => $firstParam ? (float) $firstParam->price : 0,
                 'notes' => '',
+                'chemicals' => $firstParam ? $this->defaultChemicalsForParameter($firstParam->id, $sampleQty) : [],
             ];
         }
 
-        $existingChemicals = $registration->chemicalItems()->with('chemical')->get();
-        foreach ($existingChemicals as $chemItem) {
+        // Bahan kimia tambahan umum yang tidak terikat ke parameter tertentu
+        foreach ($existingChemicals->whereNull('analysis_parameter_id') as $chemItem) {
             $this->chemicalRows[] = [
                 'chemical_id' => (string) $chemItem->chemical_id,
                 'quantity' => (float) $chemItem->quantity,
@@ -75,13 +93,28 @@ class AnalysisFormBuilder extends Component
 
     public function addRow(): void
     {
-        $firstParam = AnalysisParameter::where('is_active', true)->orderBy('id')->first();
+        $usedParamIds = collect($this->rows)
+            ->pluck('analysis_parameter_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $nextParam = AnalysisParameter::with('chemicals')
+            ->where('is_active', true)
+            ->when(!empty($usedParamIds), fn ($q) => $q->whereNotIn('id', $usedParamIds))
+            ->orderBy('id')
+            ->first()
+            ?? AnalysisParameter::with('chemicals')->where('is_active', true)->orderBy('id')->first();
+
+        $sampleQty = max(1, (int) $this->registration->sample_count);
+
         $this->rows[] = [
-            'analysis_parameter_id' => $firstParam ? (string) $firstParam->id : '',
+            'analysis_parameter_id' => $nextParam ? (string) $nextParam->id : '',
             'sample_code' => 'SMP-0' . (count($this->rows) + 1),
-            'sample_quantity' => max(1, (int) $this->registration->sample_count),
-            'unit_price' => $firstParam ? (float) $firstParam->price : 0,
+            'sample_quantity' => $sampleQty,
+            'unit_price' => $nextParam ? (float) $nextParam->price : 0,
             'notes' => '',
+            'chemicals' => $nextParam ? $this->defaultChemicalsForParameter($nextParam->id, $sampleQty) : [],
         ];
     }
 
@@ -92,6 +125,34 @@ class AnalysisFormBuilder extends Component
         }
         unset($this->rows[$index]);
         $this->rows = array_values($this->rows);
+    }
+
+    public function addParameterChemical(int $rowIndex): void
+    {
+        if (!isset($this->rows[$rowIndex])) {
+            return;
+        }
+
+        $chemicals = $this->rows[$rowIndex]['chemicals'] ?? [];
+        $chemicals[] = [
+            'chemical_id' => '',
+            'quantity' => 1,
+            'unit' => '-',
+            'unit_price' => 0,
+            'stock_qty' => 0,
+            'notes' => '',
+        ];
+        $this->rows[$rowIndex]['chemicals'] = $chemicals;
+    }
+
+    public function removeParameterChemical(int $rowIndex, int $chemIndex): void
+    {
+        if (!isset($this->rows[$rowIndex]['chemicals'][$chemIndex])) {
+            return;
+        }
+
+        unset($this->rows[$rowIndex]['chemicals'][$chemIndex]);
+        $this->rows[$rowIndex]['chemicals'] = array_values($this->rows[$rowIndex]['chemicals']);
     }
 
     public function addChemicalRow(): void
@@ -122,7 +183,28 @@ class AnalysisFormBuilder extends Component
             $idx = (int) $parts[0];
             $param = AnalysisParameter::find($value);
             if ($param && isset($this->rows[$idx])) {
+                $sampleQty = max(1, (int) ($this->rows[$idx]['sample_quantity'] ?? 1));
                 $this->rows[$idx]['unit_price'] = (float) $param->price;
+                $this->rows[$idx]['chemicals'] = $this->defaultChemicalsForParameter($param->id, $sampleQty);
+            }
+        } elseif (count($parts) === 4 && $parts[1] === 'chemicals' && $parts[3] === 'chemical_id') {
+            $rowIdx = (int) $parts[0];
+            $chemIdx = (int) $parts[2];
+            if (!isset($this->rows[$rowIdx]['chemicals'][$chemIdx])) {
+                return;
+            }
+            $chem = Chemical::find($value);
+            if ($chem) {
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['unit'] = $chem->unit;
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['unit_price'] = (float) $chem->unit_price;
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['stock_qty'] = (float) $chem->stock_qty;
+                if ((float) ($this->rows[$rowIdx]['chemicals'][$chemIdx]['quantity'] ?? 0) <= 0) {
+                    $this->rows[$rowIdx]['chemicals'][$chemIdx]['quantity'] = 1;
+                }
+            } else {
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['unit'] = '-';
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['unit_price'] = 0;
+                $this->rows[$rowIdx]['chemicals'][$chemIdx]['stock_qty'] = 0;
             }
         }
     }
@@ -165,6 +247,16 @@ class AnalysisFormBuilder extends Component
     public function getChemicalTotalProperty(): float
     {
         $sum = 0;
+        foreach ($this->rows as $row) {
+            foreach ($row['chemicals'] ?? [] as $cRow) {
+                if (empty($cRow['chemical_id'])) {
+                    continue;
+                }
+                $qty = max(0, (float) ($cRow['quantity'] ?? 0));
+                $price = (float) ($cRow['unit_price'] ?? 0);
+                $sum += $qty * $price;
+            }
+        }
         foreach ($this->chemicalRows as $row) {
             if (empty($row['chemical_id'])) {
                 continue;
@@ -183,7 +275,14 @@ class AnalysisFormBuilder extends Component
 
     public function saveForm()
     {
-        // Filter out completely blank chemical rows
+        // Filter baris bahan kimia kosong di tiap parameter maupun bahan tambahan umum
+        foreach ($this->rows as $idx => $row) {
+            $this->rows[$idx]['chemicals'] = array_values(array_filter(
+                $row['chemicals'] ?? [],
+                fn ($cRow) => !empty($cRow['chemical_id'])
+            ));
+        }
+
         $this->chemicalRows = array_values(array_filter(
             $this->chemicalRows,
             fn ($row) => !empty($row['chemical_id'])
@@ -194,6 +293,9 @@ class AnalysisFormBuilder extends Component
             'rows.*.analysis_parameter_id' => ['required', 'exists:analysis_parameters,id'],
             'rows.*.sample_code' => ['required', 'string', 'max:60'],
             'rows.*.sample_quantity' => ['required', 'integer', 'min:1'],
+            'rows.*.chemicals' => ['nullable', 'array'],
+            'rows.*.chemicals.*.chemical_id' => ['required', 'exists:chemicals,id'],
+            'rows.*.chemicals.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'chemicalRows.*.chemical_id' => ['required', 'exists:chemicals,id'],
             'chemicalRows.*.quantity' => ['required', 'numeric', 'min:0.01'],
             'equipmentFee' => ['numeric', 'min:0'],
@@ -201,16 +303,39 @@ class AnalysisFormBuilder extends Component
         ], [
             'rows.*.analysis_parameter_id.required' => 'Pilih parameter uji pada setiap baris.',
             'rows.*.sample_code.required' => 'Kode sampel wajib diisi.',
+            'rows.*.chemicals.*.chemical_id.required' => 'Pilih bahan kimia atau hapus baris yang kosong.',
+            'rows.*.chemicals.*.quantity.min' => 'Jumlah pemakaian bahan kimia minimal > 0.',
             'chemicalRows.*.chemical_id.required' => 'Pilih bahan kimia atau hapus baris yang kosong.',
             'chemicalRows.*.quantity.min' => 'Jumlah pemakaian bahan kimia minimal > 0.',
         ]);
 
-        // Validasi ketersediaan stok bahan kimia
+        // Validasi agregat ketersediaan stok bahan kimia (termasuk jika beberapa parameter memakai bahan yang sama)
+        $requestedTotals = [];
+        foreach ($this->rows as $idx => $row) {
+            foreach ($row['chemicals'] ?? [] as $cIdx => $cRow) {
+                $cid = (int) $cRow['chemical_id'];
+                $qty = (float) $cRow['quantity'];
+                $requestedTotals[$cid] = ($requestedTotals[$cid] ?? 0) + $qty;
+                $chem = Chemical::findOrFail($cid);
+                if ($requestedTotals[$cid] > (float) $chem->stock_qty) {
+                    $this->addError(
+                        "rows.{$idx}.chemicals.{$cIdx}.quantity",
+                        "Total kebutuhan {$chem->name} ({$requestedTotals[$cid]} {$chem->unit}) melebihi stok tersedia ({$chem->stock_qty} {$chem->unit})."
+                    );
+                    return;
+                }
+            }
+        }
         foreach ($this->chemicalRows as $idx => $row) {
-            $chem = Chemical::findOrFail($row['chemical_id']);
+            $cid = (int) $row['chemical_id'];
             $qty = (float) $row['quantity'];
-            if ($qty > (float) $chem->stock_qty) {
-                $this->addError("chemicalRows.{$idx}.quantity", "Jumlah {$chem->name} ({$qty} {$chem->unit}) melebihi stok tersedia ({$chem->stock_qty} {$chem->unit}).");
+            $requestedTotals[$cid] = ($requestedTotals[$cid] ?? 0) + $qty;
+            $chem = Chemical::findOrFail($cid);
+            if ($requestedTotals[$cid] > (float) $chem->stock_qty) {
+                $this->addError(
+                    "chemicalRows.{$idx}.quantity",
+                    "Total kebutuhan {$chem->name} ({$requestedTotals[$cid]} {$chem->unit}) melebihi stok tersedia ({$chem->stock_qty} {$chem->unit})."
+                );
                 return;
             }
         }
@@ -220,6 +345,8 @@ class AnalysisFormBuilder extends Component
             $this->registration->chemicalItems()->delete();
 
             $analysisTotal = 0;
+            $chemicalTotal = 0;
+
             foreach ($this->rows as $row) {
                 $param = AnalysisParameter::findOrFail($row['analysis_parameter_id']);
                 $qty = max(1, (int) $row['sample_quantity']);
@@ -237,9 +364,27 @@ class AnalysisFormBuilder extends Component
                     'result_unit' => $param->unit,
                     'notes' => $row['notes'] ?? null,
                 ]);
+
+                foreach ($row['chemicals'] ?? [] as $cRow) {
+                    $chem = Chemical::findOrFail($cRow['chemical_id']);
+                    $cQty = (float) $cRow['quantity'];
+                    $cUnitPrice = (float) $chem->unit_price;
+                    $cSubtotal = round($cQty * $cUnitPrice, 2);
+                    $chemicalTotal += $cSubtotal;
+
+                    AnalysisChemicalItem::create([
+                        'lab_registration_id' => $this->registration->id,
+                        'analysis_parameter_id' => $param->id,
+                        'chemical_id' => $chem->id,
+                        'quantity' => $cQty,
+                        'unit' => $chem->unit,
+                        'unit_price' => $cUnitPrice,
+                        'subtotal' => $cSubtotal,
+                        'notes' => $cRow['notes'] ?? ('Kebutuhan untuk parameter ' . $param->code),
+                    ]);
+                }
             }
 
-            $chemicalTotal = 0;
             foreach ($this->chemicalRows as $row) {
                 $chem = Chemical::findOrFail($row['chemical_id']);
                 $qty = (float) $row['quantity'];
@@ -249,6 +394,7 @@ class AnalysisFormBuilder extends Component
 
                 AnalysisChemicalItem::create([
                     'lab_registration_id' => $this->registration->id,
+                    'analysis_parameter_id' => null,
                     'chemical_id' => $chem->id,
                     'quantity' => $qty,
                     'unit' => $chem->unit,
@@ -302,7 +448,7 @@ class AnalysisFormBuilder extends Component
             ActivityNoteService::record(
                 'aktivitas',
                 'FORM Analisis Disimpan: ' . $this->registration->registration_code,
-                'FORM Analisis & kebutuhan bahan kimia (Invoice Prodi Rp ' . number_format($totalAmount, 0, ',', '.') . ') disimpan. Mahasiswa wajib mengisi Logbook lab.',
+                'FORM Analisis (' . count($this->rows) . ' parameter) & kebutuhan bahan kimia (Invoice Prodi Rp ' . number_format($totalAmount, 0, ',', '.') . ') disimpan. Mahasiswa wajib mengisi Logbook lab.',
                 'registrations',
                 $this->registration->id
             );
@@ -319,5 +465,40 @@ class AnalysisFormBuilder extends Component
             'parameters' => AnalysisParameter::where('is_active', true)->orderBy('code')->get(),
             'chemicals' => Chemical::where('stock_qty', '>', 0)->orderBy('name')->get(),
         ]);
+    }
+
+    /**
+     * Load default chemical requirements linked to a parameter, scaled by sample quantity.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function defaultChemicalsForParameter(int $paramId, int $sampleQty): array
+    {
+        $param = AnalysisParameter::with('chemicals')->find($paramId);
+        if (!$param || $param->chemicals->isEmpty()) {
+            return [];
+        }
+
+        $multiplier = max(1, $sampleQty);
+
+        return $param->chemicals
+            ->map(function (Chemical $chem) use ($multiplier) {
+                $baseQty = max(0.01, (float) ($chem->pivot->default_quantity ?? 1));
+                $calcQty = round($baseQty * $multiplier, 2);
+                if ((float) $chem->stock_qty > 0 && $calcQty > (float) $chem->stock_qty) {
+                    $calcQty = (float) $chem->stock_qty;
+                }
+
+                return [
+                    'chemical_id' => (string) $chem->id,
+                    'quantity' => $calcQty,
+                    'unit' => $chem->unit,
+                    'unit_price' => (float) $chem->unit_price,
+                    'stock_qty' => (float) $chem->stock_qty,
+                    'notes' => (string) ($chem->pivot->notes ?? ''),
+                ];
+            })
+            ->values()
+            ->all();
     }
 }

@@ -148,6 +148,10 @@
                     <dd class="col-7">{{ $registration->supervisor_name }}</dd>
                     <dt class="col-5 text-muted">Jenis Sampel</dt>
                     <dd class="col-7">{{ $registration->sample_type }} ({{ $registration->sample_count }} sampel)</dd>
+                    <dt class="col-5 text-muted">Ruang Lab</dt>
+                    <dd class="col-7 fw-semibold text-primary">
+                        {{ $registration->labRoom ? ('[' . $registration->labRoom->code . '] ' . $registration->labRoom->name) : '-' }}
+                    </dd>
                     <dt class="col-5 text-muted">Asal Sampel</dt>
                     <dd class="col-7">{{ $registration->sample_origin }}</dd>
                     <dt class="col-5 text-muted">Jadwal Lab</dt>
@@ -306,7 +310,12 @@
                             <tbody>
                                 @foreach($registration->chemicalItems as $cItem)
                                     <tr>
-                                        <td><strong>{{ $cItem->chemical?->code }}</strong> — {{ $cItem->chemical?->name }}</td>
+                                        <td>
+                                            <strong>{{ $cItem->chemical?->code }}</strong> — {{ $cItem->chemical?->name }}
+                                            @if($cItem->parameter)
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">{{ $cItem->parameter->code }}</span>
+                                            @endif
+                                        </td>
                                         <td>{{ number_format((float)$cItem->quantity, 2, ',', '.') }} {{ $cItem->unit }}</td>
                                         <td class="font-mono">Rp {{ number_format((float)$cItem->unit_price, 0, ',', '.') }}</td>
                                         <td class="text-end font-mono fw-semibold">Rp {{ number_format((float)$cItem->subtotal, 0, ',', '.') }}</td>

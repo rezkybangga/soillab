@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\AnalysisFormBuilder;
 use App\Livewire\ChemicalInventoryTable;
+use App\Models\AnalysisChemicalItem;
 use App\Models\AnalysisParameter;
 use App\Models\Chemical;
 use App\Models\ClearanceForm;
@@ -13,6 +14,7 @@ use App\Models\Invoice;
 use App\Models\LabEquipment;
 use App\Models\LabLogbook;
 use App\Models\LabRegistration;
+use App\Models\LabRoom;
 use App\Models\User;
 use App\Models\UserNote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -810,5 +812,141 @@ class SoilLabWorkflowTest extends TestCase
         // Signed photo URL dapat dimuat oleh layar TV tanpa login
         $photoRes = $this->get($sitiCard['photo_url'])->assertOk();
         $this->assertStringStartsWith('image/', (string) $photoRes->headers->get('content-type'));
+    }
+
+    public function test_lab_rooms_crud_and_student_room_selection_on_registration(): void
+    {
+        $this->assertSame(3, LabRoom::count());
+
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $plp = User::where('username', 'plp')->firstOrFail();
+
+        // Mahasiswa tidak dapat mengakses master ruang lab
+        $this->actingAs($mhs)->get('/lab-rooms')->assertForbidden();
+
+        // PLP dapat menambah dan mengedit ruang lab
+        $this->actingAs($plp)->post('/lab-rooms', [
+            'code' => 'RL-04',
+            'name' => 'Ruang Lab 4 — Spektroskopi Tanah',
+            'capacity' => 8,
+            'location' => 'Gedung Lab Lt. 2',
+            'description' => 'Khusus instrumen spektrofotometer.',
+        ])->assertRedirect();
+
+        $room4 = LabRoom::where('code', 'RL-04')->firstOrFail();
+        $this->assertTrue($room4->is_active);
+
+        $this->actingAs($plp)->put("/lab-rooms/{$room4->id}", [
+            'code' => 'RL-04',
+            'name' => 'Ruang Lab 4 — Spektroskopi & AAS',
+            'capacity' => 10,
+            'location' => 'Gedung Lab Lt. 2',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('Ruang Lab 4 — Spektroskopi & AAS', $room4->fresh()->name);
+
+        // Mahasiswa melihat dropdown ruang lab di halaman Daftar & Analisa dan memilih ruang lab
+        $room2 = LabRoom::where('code', 'RL-02')->firstOrFail();
+        $this->actingAs($mhs)->get('/registrations/create')
+            ->assertOk()
+            ->assertSee('Pilih Ruang Laboratorium')
+            ->assertSee('RL-01')
+            ->assertSee('RL-02')
+            ->assertSee('RL-03');
+
+        $this->actingAs($mhs)->post('/registrations', [
+            'student_name' => $mhs->name,
+            'student_nim' => $mhs->nim_nip,
+            'prodi' => 'Ilmu Tanah',
+            'institution_type' => 'unej',
+            'phone' => '081311112222',
+            'research_title' => 'Pengujian Fisika Tanah Ruang 2',
+            'supervisor_name' => 'Dr. Ahmad',
+            'sample_type' => 'Tanah Utuh',
+            'sample_origin' => 'Jember',
+            'sample_count' => 4,
+            'lab_room_id' => $room2->id,
+            'planned_start_date' => now()->addDay()->toDateString(),
+            'planned_end_date' => now()->addDays(10)->toDateString(),
+        ])->assertRedirect();
+
+        $newReg = LabRegistration::where('research_title', 'Pengujian Fisika Tanah Ruang 2')->firstOrFail();
+        $this->assertSame($room2->id, $newReg->lab_room_id);
+
+        $this->actingAs($mhs)->get("/registrations/{$newReg->id}")
+            ->assertOk()
+            ->assertSee($room2->name);
+
+        // Ruang lab juga tampil di TV Monitoring
+        $this->post('/logout');
+        $this->get('/tv-monitoring')
+            ->assertOk()
+            ->assertSee('Ruang Lab 2')
+            ->assertSee('Ruang Lab 1');
+    }
+
+    public function test_multi_parameter_analysis_form_with_per_parameter_chemicals(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $kps = User::where('username', 'kps')->firstOrFail();
+        $room1 = LabRoom::where('code', 'RL-01')->firstOrFail();
+
+        $this->actingAs($mhs)->post('/registrations', [
+            'student_name' => $mhs->name,
+            'student_nim' => $mhs->nim_nip,
+            'prodi' => 'Ilmu Tanah',
+            'institution_type' => 'unej',
+            'research_title' => 'Analisis Multi Parameter & Bahan Kimia',
+            'supervisor_name' => 'Dr. Ir. Ahmad Fauzi',
+            'sample_type' => 'Tanah Komposit',
+            'sample_origin' => 'Bondowoso',
+            'sample_count' => 3,
+            'lab_room_id' => $room1->id,
+            'planned_start_date' => now()->toDateString(),
+            'planned_end_date' => now()->addDays(7)->toDateString(),
+        ])->assertRedirect();
+
+        $reg = LabRegistration::where('research_title', 'Analisis Multi Parameter & Bahan Kimia')->firstOrFail();
+        $this->actingAs($plp)->post("/registrations/{$reg->id}/approve-plp", ['plp_note' => 'OK'])->assertRedirect();
+        $this->actingAs($kps)->post("/registrations/{$reg->id}/approve-kps", ['kps_note' => 'OK'])->assertRedirect();
+
+        $param1 = AnalysisParameter::where('code', 'SL-PH')->firstOrFail();
+        $param2 = AnalysisParameter::where('code', 'SL-NTOT')->firstOrFail();
+        $extraChem = Chemical::where('code', 'CHM-008')->firstOrFail();
+
+        // Mahasiswa membuka FORM Analisis dan memilih 2 parameter sekaligus bahan kimia masing-masing parameter
+        $this->actingAs($mhs);
+        $component = Livewire::test(AnalysisFormBuilder::class, ['registration' => $reg])
+            ->call('addRow')
+            ->set('rows.0.analysis_parameter_id', (string) $param1->id)
+            ->set('rows.0.sample_code', 'BND-01..03')
+            ->set('rows.0.sample_quantity', 3)
+            ->set('rows.1.analysis_parameter_id', (string) $param2->id)
+            ->set('rows.1.sample_code', 'BND-01..03')
+            ->set('rows.1.sample_quantity', 3)
+            ->call('addParameterChemical', 1)
+            ->set('rows.1.chemicals.3.chemical_id', (string) $extraChem->id)
+            ->set('rows.1.chemicals.3.quantity', 12)
+            ->call('saveForm')
+            ->assertHasNoErrors();
+
+        $reg->refresh();
+        $this->assertSame('in_lab', $reg->status);
+        $this->assertSame(2, $reg->items()->count());
+        $this->assertGreaterThanOrEqual(4, $reg->chemicalItems()->count());
+
+        $linkedToParam2 = AnalysisChemicalItem::where('lab_registration_id', $reg->id)
+            ->where('analysis_parameter_id', $param2->id)
+            ->count();
+        $this->assertGreaterThanOrEqual(3, $linkedToParam2);
+
+        $expectedAnalysisFee = (3 * (float) $param1->price) + (3 * (float) $param2->price);
+        $this->assertEquals($expectedAnalysisFee, (float) $reg->invoice->analysis_fee);
+        $this->assertGreaterThan(0, (float) $reg->invoice->chemical_fee);
+        $this->assertEquals(
+            (float) $reg->invoice->analysis_fee + (float) $reg->invoice->chemical_fee,
+            (float) $reg->invoice->total_amount
+        );
     }
 }

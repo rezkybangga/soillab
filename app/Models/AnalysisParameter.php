@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AnalysisParameter extends Model
@@ -32,5 +33,12 @@ class AnalysisParameter extends Model
     public function formItems(): HasMany
     {
         return $this->hasMany(AnalysisFormItem::class);
+    }
+
+    public function chemicals(): BelongsToMany
+    {
+        return $this->belongsToMany(Chemical::class, 'analysis_parameter_chemicals')
+            ->withPivot(['default_quantity', 'notes'])
+            ->withTimestamps();
     }
 }

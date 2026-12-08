@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AnalysisParameter;
+use App\Models\Chemical;
 use App\Services\ActivityNoteService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,8 +18,9 @@ class AnalysisParameterController extends Controller
             abort(403, 'Menu Parameter & Tarif Uji tidak dapat diakses oleh Mahasiswa.');
         }
 
-        $parameters = AnalysisParameter::orderBy('code')->paginate(15);
-        return view('parameters.index', compact('parameters'));
+        $parameters = AnalysisParameter::with('chemicals')->orderBy('code')->paginate(15);
+        $allChemicals = Chemical::orderBy('name')->get();
+        return view('parameters.index', compact('parameters', 'allChemicals'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -35,9 +37,26 @@ class AnalysisParameterController extends Controller
             'unit' => ['required', 'string', 'max:40'],
             'price' => ['required', 'numeric', 'min:0'],
             'estimated_days' => ['required', 'integer', 'min:1'],
+            'chemicals' => ['nullable', 'array'],
+            'chemicals.*.selected' => ['nullable', 'boolean'],
+            'chemicals.*.chemical_id' => ['nullable', 'exists:chemicals,id'],
+            'chemicals.*.default_quantity' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
-        $parameter = AnalysisParameter::create(array_merge($data, ['is_active' => true]));
+        $parameter = AnalysisParameter::create([
+            'code' => $data['code'],
+            'name' => $data['name'],
+            'method' => $data['method'],
+            'unit' => $data['unit'],
+            'price' => $data['price'],
+            'estimated_days' => $data['estimated_days'],
+            'is_active' => true,
+        ]);
+
+        $syncData = $this->extractChemicalSyncData($request->input('chemicals', []));
+        if (!empty($syncData)) {
+            $parameter->chemicals()->sync($syncData);
+        }
 
         ActivityNoteService::record(
             'aktivitas',
@@ -65,6 +84,10 @@ class AnalysisParameterController extends Controller
             'price' => ['required', 'numeric', 'min:0'],
             'estimated_days' => ['required', 'integer', 'min:1'],
             'is_active' => ['nullable', 'boolean'],
+            'chemicals' => ['nullable', 'array'],
+            'chemicals.*.selected' => ['nullable', 'boolean'],
+            'chemicals.*.chemical_id' => ['nullable', 'exists:chemicals,id'],
+            'chemicals.*.default_quantity' => ['nullable', 'numeric', 'min:0.01'],
         ]);
 
         $parameter->update([
@@ -76,6 +99,11 @@ class AnalysisParameterController extends Controller
             'estimated_days' => $data['estimated_days'],
             'is_active' => $request->boolean('is_active'),
         ]);
+
+        if ($request->has('chemicals_submitted')) {
+            $syncData = $this->extractChemicalSyncData($request->input('chemicals', []));
+            $parameter->chemicals()->sync($syncData);
+        }
 
         ActivityNoteService::record(
             'aktivitas',
@@ -111,5 +139,27 @@ class AnalysisParameterController extends Controller
         );
 
         return back()->with('success', 'Parameter uji "' . $name . '" berhasil dihapus.');
+    }
+
+    private function extractChemicalSyncData(array $rawChemicals): array
+    {
+        $syncData = [];
+        foreach ($rawChemicals as $chemId => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $isSelected = filter_var($entry['selected'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $resolvedId = (int) ($entry['chemical_id'] ?? $chemId);
+            if (!$isSelected || $resolvedId <= 0) {
+                continue;
+            }
+            $qty = max(0.01, (float) ($entry['default_quantity'] ?? 1));
+            $syncData[$resolvedId] = [
+                'default_quantity' => $qty,
+                'notes' => isset($entry['notes']) ? trim((string) $entry['notes']) : null,
+            ];
+        }
+
+        return $syncData;
     }
 }
