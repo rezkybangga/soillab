@@ -749,4 +749,66 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('id="photoProfileModal"', false)
             ->assertSee('id="changePasswordModal"', false);
     }
+
+    public function test_tv_monitoring_display_and_json_api_work_without_login(): void
+    {
+        // Unggah foto profil untuk mahasiswa2 (Siti Rahmawati - status in_lab pada seed)
+        $mhs2 = User::where('username', 'mahasiswa2')->firstOrFail();
+        $this->actingAs($mhs2)->post('/profile/photo', [
+            'profile_photo' => UploadedFile::fake()->image('siti_tv.png', 240, 240),
+        ])->assertRedirect();
+        $this->post('/logout');
+
+        // Akses publik tanpa login (kiosk TV)
+        $this->get('/tv-monitoring')
+            ->assertOk()
+            ->assertSee('Monitoring Praktikum Lab')
+            ->assertSee('Siti Rahmawati')
+            ->assertSee('DI DALAM LAB')
+            ->assertSee('Andi Pratama')
+            ->assertSee('SELESAI');
+
+        // Endpoint JSON API untuk auto-refresh TV
+        $api = $this->getJson('/api/tv-monitoring')
+            ->assertOk()
+            ->assertJsonStructure([
+                'cards' => [
+                    '*' => [
+                        'id',
+                        'registration_code',
+                        'student_name',
+                        'student_nim',
+                        'university',
+                        'state',
+                        'status_label',
+                        'time_label',
+                        'equipment_summary',
+                        'chemical_summary',
+                    ],
+                ],
+                'summary' => [
+                    'total',
+                    'in_lab_count',
+                    'finished_count',
+                    'scheduled_count',
+                    'equipment_ready_count',
+                    'equipment_total_count',
+                ],
+                'ticker_messages',
+                'server_time',
+            ]);
+
+        $summary = $api->json('summary');
+        $this->assertGreaterThanOrEqual(1, $summary['in_lab_count']);
+        $this->assertGreaterThanOrEqual(1, $summary['finished_count']);
+
+        $sitiCard = collect($api->json('cards'))->firstWhere('student_name', 'Siti Rahmawati');
+        $this->assertNotNull($sitiCard);
+        $this->assertSame('in_lab', $sitiCard['state']);
+        $this->assertNotEmpty($sitiCard['photo_url']);
+
+        // Signed photo URL dapat dimuat oleh layar TV tanpa login
+        $photoRes = $this->get($sitiCard['photo_url'])->assertOk();
+        $this->assertStringStartsWith('image/', (string) $photoRes->headers->get('content-type'));
+    }
 }

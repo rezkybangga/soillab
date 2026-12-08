@@ -15,6 +15,7 @@ use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SystemMetricsController;
+use App\Http\Controllers\TvMonitoringController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\UserNoteController;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +43,13 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::get('/api/system-metrics', SystemMetricsController::class)->name('system.metrics');
+
+// TV Monitoring Lab (Tampilan Layar Kiosk Publik 24/7 untuk Ruang Lab)
+Route::get('/tv-monitoring', [TvMonitoringController::class, 'index'])->name('tv.monitoring');
+Route::get('/api/tv-monitoring', [TvMonitoringController::class, 'data'])->name('tv.monitoring.data');
+Route::get('/tv-monitoring/photo/{user}', [TvMonitoringController::class, 'userPhoto'])
+    ->middleware('signed')
+    ->name('tv.user-photo');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

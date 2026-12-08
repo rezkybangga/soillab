@@ -227,6 +227,9 @@
             <a class="nav-link {{ request()->routeIs('calendar.*') ? 'active' : '' }}" href="{{ route('calendar.index') }}">
                 <i class="bi bi-calendar-week-fill"></i> Kalender Lab
             </a>
+            <a class="nav-link" href="{{ route('tv.monitoring') }}" target="_blank">
+                <i class="bi bi-tv-fill"></i> Monitor TV Lab
+            </a>
             <a class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">
                 <i class="bi bi-person-circle"></i> Profil Saya
             </a>
@@ -436,6 +439,7 @@
             <a class="nav-link" href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
             @endif
             <a class="nav-link" href="{{ route('calendar.index') }}"><i class="bi bi-calendar-week-fill"></i> Kalender Lab</a>
+            <a class="nav-link" href="{{ route('tv.monitoring') }}" target="_blank"><i class="bi bi-tv-fill"></i> Monitor TV Lab</a>
             <a class="nav-link" href="{{ route('profile.edit') }}"><i class="bi bi-person-circle"></i> Profil Saya</a>
             <a class="nav-link" href="{{ route('registrations.index') }}"><i class="bi bi-journal-check"></i> Daftar & Analisa</a>
             <a class="nav-link" href="{{ route('logbooks.index') }}"><i class="bi bi-book-half"></i> Logbook Lab</a>
