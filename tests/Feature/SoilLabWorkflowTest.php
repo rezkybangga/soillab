@@ -701,5 +701,11 @@ class SoilLabWorkflowTest extends TestCase
             ->assertSee('Buat Pengguna Baru')
             ->assertSee('data-bs-target="#createUserModal"', false)
             ->assertSee('id="createUserModal"', false);
+
+        $this->actingAs($admin)->get('/parameters')
+            ->assertOk()
+            ->assertSee('Buat Parameter')
+            ->assertSee('data-bs-target="#createParameterModal"', false)
+            ->assertSee('id="createParameterModal"', false);
     }
 }

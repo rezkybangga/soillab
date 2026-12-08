@@ -11,42 +11,11 @@
 @endphp
 
 @if($canManage)
-<div class="card mb-4">
-    <div class="card-header"><i class="bi bi-plus-circle text-success me-2"></i>Tambah Parameter Analisis Baru</div>
-    <div class="card-body">
-        <form method="POST" action="{{ route('parameters.store') }}" class="row g-2 align-items-end">
-            @csrf
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Kode</label>
-                <input type="text" name="code" class="form-control form-control-sm" placeholder="SL-EC" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Nama Parameter</label>
-                <input type="text" name="name" class="form-control form-control-sm" placeholder="Daya Hantar Listrik (DHL)" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Metode Uji</label>
-                <input type="text" name="method" class="form-control form-control-sm" placeholder="EC Meter 1:5" required>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-semibold">Satuan</label>
-                <input type="text" name="unit" class="form-control form-control-sm" placeholder="dS/m" required>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label small fw-semibold">Tarif (Rp)</label>
-                <input type="number" name="price" class="form-control form-control-sm" value="40000" required>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label small fw-semibold">Hari</label>
-                <input type="number" name="estimated_days" class="form-control form-control-sm" value="2" required>
-            </div>
-            <div class="col-12 d-flex justify-content-end mt-2">
-                <button type="submit" class="btn btn-sm btn-soil fw-bold">
-                    <i class="bi bi-plus-lg me-1"></i> Simpan Parameter
-                </button>
-            </div>
-        </form>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="small text-muted">Kelola daftar parameter uji tanah, metode analisis, dan tarif resmi laboratorium.</div>
+    <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createParameterModal">
+        <i class="bi bi-plus-circle me-1"></i> Buat Parameter
+    </button>
 </div>
 @endif
 
@@ -158,5 +127,69 @@
             </div>
         </div>
     @endforeach
+
+    <!-- Modal Tambah Parameter Analisis Baru -->
+    <div class="modal fade" id="createParameterModal" tabindex="-1" aria-labelledby="createParameterModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" action="{{ route('parameters.store') }}">
+                    @csrf
+                    <div class="modal-header">
+                        <h6 class="modal-title fw-bold" id="createParameterModalLabel">
+                            <i class="bi bi-plus-circle text-success me-2"></i>Tambah Parameter Analisis Baru
+                        </h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Kode</label>
+                                <input type="text" name="code" class="form-control form-control-sm" value="{{ old('code') }}" placeholder="SL-EC" required>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-semibold">Nama Parameter</label>
+                                <input type="text" name="name" class="form-control form-control-sm" value="{{ old('name') }}" placeholder="Daya Hantar Listrik (DHL)" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Satuan</label>
+                                <input type="text" name="unit" class="form-control form-control-sm" value="{{ old('unit') }}" placeholder="dS/m" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Metode Uji</label>
+                                <input type="text" name="method" class="form-control form-control-sm" value="{{ old('method') }}" placeholder="EC Meter 1:5" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Tarif (Rp)</label>
+                                <input type="number" name="price" class="form-control form-control-sm" value="{{ old('price', 40000) }}" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-semibold">Estimasi (Hari)</label>
+                                <input type="number" name="estimated_days" class="form-control form-control-sm" value="{{ old('estimated_days', 2) }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-soil btn-sm fw-bold">
+                            <i class="bi bi-check-lg me-1"></i> Simpan Parameter
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endif
 @endsection
+
+@push('scripts')
+@if($canManage && $errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createParameterModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
+@endpush
