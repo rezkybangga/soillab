@@ -176,6 +176,16 @@ class LabRegistration extends Model
         return $this->hasMany(AnalysisChemicalItem::class);
     }
 
+    public function logbookExtraChemicals(): HasMany
+    {
+        return $this->hasMany(LogbookExtraChemical::class);
+    }
+
+    public function fines(): HasMany
+    {
+        return $this->hasMany(EquipmentFine::class)->latest('issued_at');
+    }
+
     public function logbooks(): HasMany
     {
         return $this->hasMany(LabLogbook::class)->orderByDesc('log_date')->orderByDesc('check_in_time');

@@ -4,6 +4,9 @@
     $pendingStudentCount = $user && $user->canManageLabData()
         ? \App\Models\User::where('approval_status', 'pending')->count()
         : 0;
+    $unpaidFinesSidebarCount = $user && $user->canAccessFines()
+        ? \App\Models\EquipmentFine::where('status', 'unpaid')->count()
+        : 0;
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -239,6 +242,14 @@
             <a class="nav-link {{ request()->routeIs('equipment-reports.*') ? 'active' : '' }}" href="{{ route('equipment-reports.index') }}">
                 <i class="bi bi-tools"></i> Laporan Alat
             </a>
+            @if($user && $user->canAccessFines())
+            <a class="nav-link {{ request()->routeIs('fines.*') ? 'active' : '' }} d-flex justify-content-between align-items-center" href="{{ route('fines.index') }}">
+                <span><i class="bi bi-hammer me-2"></i>Denda Alat</span>
+                @if($unpaidFinesSidebarCount > 0)
+                    <span class="badge bg-danger rounded-pill">{{ $unpaidFinesSidebarCount }}</span>
+                @endif
+            </a>
+            @endif
             <a class="nav-link {{ request()->routeIs('clearance.*') ? 'active' : '' }}" href="{{ route('clearance.index') }}">
                 <i class="bi bi-patch-check-fill"></i> Bebas Tanggungan
             </a>
@@ -246,6 +257,9 @@
             <div class="sidebar-section">Inventaris & Tarif</div>
             <a class="nav-link {{ request()->routeIs('chemicals.*') ? 'active' : '' }}" href="{{ route('chemicals.index') }}">
                 <i class="bi bi-flask"></i> Stok Bahan Kimia
+            </a>
+            <a class="nav-link {{ request()->routeIs('equipments.*') ? 'active' : '' }}" href="{{ route('equipments.index') }}">
+                <i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab
             </a>
             <a class="nav-link {{ request()->routeIs('parameters.*') ? 'active' : '' }}" href="{{ route('parameters.index') }}">
                 <i class="bi bi-sliders"></i> Parameter & Tarif Uji
@@ -419,8 +433,12 @@
             <a class="nav-link" href="{{ route('logbooks.index') }}"><i class="bi bi-book-half"></i> Logbook Lab</a>
             <a class="nav-link" href="{{ route('invoices.index') }}"><i class="bi bi-receipt-cutoff"></i> Invoice Prodi</a>
             <a class="nav-link" href="{{ route('equipment-reports.index') }}"><i class="bi bi-tools"></i> Laporan Alat</a>
+            @if($user && $user->canAccessFines())
+            <a class="nav-link" href="{{ route('fines.index') }}"><i class="bi bi-hammer"></i> Denda Alat</a>
+            @endif
             <a class="nav-link" href="{{ route('clearance.index') }}"><i class="bi bi-patch-check-fill"></i> Bebas Tanggungan</a>
             <a class="nav-link" href="{{ route('chemicals.index') }}"><i class="bi bi-flask"></i> Stok Bahan Kimia</a>
+            <a class="nav-link" href="{{ route('equipments.index') }}"><i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab</a>
             <a class="nav-link" href="{{ route('parameters.index') }}"><i class="bi bi-sliders"></i> Parameter & Tarif</a>
             <a class="nav-link" href="{{ route('notes.index') }}"><i class="bi bi-sticky-fill"></i> Catatan Pengguna</a>
             @if($user && $user->canManageLabData())

@@ -80,6 +80,26 @@
             </div>
         </div>
     </div>
+
+    @if(auth()->user()?->canAccessFines())
+    <div class="col-12">
+        <div class="card border-start border-4 border-dark animate-rise">
+            <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge bg-danger bg-opacity-15 text-danger p-3 rounded-3"><i class="bi bi-hammer fs-4"></i></span>
+                    <div>
+                        <div class="small text-muted fw-semibold">Total Denda Kerusakan Alat Lab</div>
+                        <div class="fs-4 fw-bold text-dark font-mono">Rp {{ number_format($totalFinesAmount, 0, ',', '.') }}</div>
+                        <small class="text-danger">Belum Lunas: Rp {{ number_format($unpaidFinesAmount, 0, ',', '.') }} ({{ $unpaidFinesCount }} kasus)</small>
+                    </div>
+                </div>
+                <a href="{{ route('fines.index') }}" class="btn btn-sm btn-outline-danger fw-semibold">
+                    <i class="bi bi-hammer me-1"></i> Kelola Denda Alat
+                </a>
+            </div>
+        </div>
+    </div>
+    @endif
 </div>
 
 <!-- Quick Actions + Alur Lab Tanah Banner -->

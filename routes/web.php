@@ -6,8 +6,10 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\ChemicalController;
 use App\Http\Controllers\ClearanceFormController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EquipmentFineController;
 use App\Http\Controllers\EquipmentReportController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\LabEquipmentController;
 use App\Http\Controllers\LabRegistrationController;
 use App\Http\Controllers\LogbookController;
 use App\Http\Controllers\ProfileController;
@@ -84,6 +86,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipment-reports', [EquipmentReportController::class, 'store'])->name('equipment-reports.store');
     Route::post('/equipment-reports/{equipmentReport}/verify', [EquipmentReportController::class, 'verify'])->name('equipment-reports.verify');
     Route::get('/equipment-reports/export/excel', [EquipmentReportController::class, 'exportExcel'])->name('equipment-reports.export.excel');
+
+    // Aset Alat Lab (Dropdown Logbook)
+    Route::get('/equipments', [LabEquipmentController::class, 'index'])->name('equipments.index');
+    Route::post('/equipments', [LabEquipmentController::class, 'store'])->name('equipments.store');
+    Route::put('/equipments/{equipment}', [LabEquipmentController::class, 'update'])->name('equipments.update');
+    Route::delete('/equipments/{equipment}', [LabEquipmentController::class, 'destroy'])->name('equipments.destroy');
+
+    // Denda Kerusakan Alat (Khusus PLP, Ka.Lab, Bendahara, Admin)
+    Route::get('/fines', [EquipmentFineController::class, 'index'])->name('fines.index');
+    Route::post('/fines', [EquipmentFineController::class, 'store'])->name('fines.store');
+    Route::post('/fines/{fine}/mark-paid', [EquipmentFineController::class, 'markPaid'])->name('fines.mark-paid');
+    Route::delete('/fines/{fine}', [EquipmentFineController::class, 'destroy'])->name('fines.destroy');
 
     // Form Bebas Tanggungan (Paraf PLP, Bendahara, KPS)
     Route::get('/clearance', [ClearanceFormController::class, 'index'])->name('clearance.index');

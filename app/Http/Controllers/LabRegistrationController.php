@@ -6,6 +6,7 @@ use App\Exports\RegistrationsExport;
 use App\Models\AnalysisFormItem;
 use App\Models\AnalysisParameter;
 use App\Models\Chemical;
+use App\Models\LabEquipment;
 use App\Models\LabRegistration;
 use App\Services\ActivityNoteService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -99,10 +100,13 @@ class LabRegistrationController extends Controller
             'items.tester',
             'chemicalItems.chemical',
             'logbooks.user',
+            'logbooks.equipment',
             'logbooks.chemical',
+            'logbooks.extraChemicals.chemical',
             'logbooks.verifier',
             'invoice.issuer',
             'invoice.verifier',
+            'fines.equipment',
             'equipmentReports.submitter',
             'equipmentReports.verifier',
             'clearanceForm.plpSigner',
@@ -110,9 +114,10 @@ class LabRegistrationController extends Controller
             'clearanceForm.kpsSigner',
         ]);
 
-        $chemicals = Chemical::orderBy('name')->get();
+        $chemicals = Chemical::where('stock_qty', '>', 0)->orderBy('name')->get();
+        $equipments = LabEquipment::orderBy('name')->get();
 
-        return view('registrations.show', compact('registration', 'chemicals'));
+        return view('registrations.show', compact('registration', 'chemicals', 'equipments'));
     }
 
     public function approvePlp(Request $request, LabRegistration $registration): RedirectResponse

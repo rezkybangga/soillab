@@ -18,7 +18,9 @@ class Invoice extends Model
         'due_date',
         'analysis_fee',
         'chemical_fee',
+        'extra_chemical_fee',
         'equipment_fee',
+        'fine_fee',
         'discount',
         'total_amount',
         'status',
@@ -37,7 +39,9 @@ class Invoice extends Model
             'paid_at' => 'datetime',
             'analysis_fee' => 'decimal:2',
             'chemical_fee' => 'decimal:2',
+            'extra_chemical_fee' => 'decimal:2',
             'equipment_fee' => 'decimal:2',
+            'fine_fee' => 'decimal:2',
             'discount' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'paid_amount' => 'decimal:2',
@@ -75,5 +79,36 @@ class Invoice extends Model
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
+     * Recalculate extra chemical charges (from logbook `+`) and equipment fines,
+     * updating total_amount automatically.
+     */
+    public function syncExtrasAndFines(): void
+    {
+        $reg = $this->registration;
+        if (!$reg) {
+            return;
+        }
+
+        $extraChemFee = (float) $reg->logbookExtraChemicals()->sum('subtotal');
+        $fineFee = (float) $reg->fines()->sum('amount');
+
+        $total = max(
+            0,
+            (float) $this->analysis_fee
+            + (float) $this->chemical_fee
+            + $extraChemFee
+            + (float) $this->equipment_fee
+            + $fineFee
+            - (float) $this->discount
+        );
+
+        $this->update([
+            'extra_chemical_fee' => $extraChemFee,
+            'fine_fee' => $fineFee,
+            'total_amount' => $total,
+        ]);
     }
 }

@@ -88,7 +88,7 @@
                     <tr>
                         <td>{{ $rep->submitted_at->format('d/m/Y H:i') }}</td>
                         <td>
-                            <a href="{{ route('registrations.show', $rep->registration_id) }}" class="font-mono fw-bold text-success text-decoration-none">
+                            <a href="{{ route('registrations.show', $rep->lab_registration_id) }}" class="font-mono fw-bold text-success text-decoration-none">
                                 {{ $rep->registration?->registration_code }}
                             </a>
                             <div>{{ $rep->registration?->student_name }}</div>

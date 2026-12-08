@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Chemical;
 use App\Models\ClearanceForm;
+use App\Models\EquipmentFine;
 use App\Models\EquipmentReport;
 use App\Models\Invoice;
 use App\Models\LabLogbook;
@@ -82,6 +83,9 @@ class DashboardController extends Controller
         $pendingEquipmentCount = EquipmentReport::where('verification_status', 'pending')->count();
         $pendingClearanceCount = ClearanceForm::where('status', '!=', 'approved')->count();
         $pendingStudentAccountsCount = User::where('approval_status', 'pending')->count();
+        $totalFinesAmount = (float) EquipmentFine::sum('amount');
+        $unpaidFinesAmount = (float) EquipmentFine::where('status', 'unpaid')->sum('amount');
+        $unpaidFinesCount = EquipmentFine::where('status', 'unpaid')->count();
         $calendarBookings = LabRegistration::with('student')
             ->where('status', '!=', 'rejected')
             ->orderBy('planned_start_date')
@@ -106,6 +110,9 @@ class DashboardController extends Controller
             'pendingEquipmentCount',
             'pendingClearanceCount',
             'pendingStudentAccountsCount',
+            'totalFinesAmount',
+            'unpaidFinesAmount',
+            'unpaidFinesCount',
             'calendarBookings',
             'allChemicals'
         ));

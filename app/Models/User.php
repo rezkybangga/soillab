@@ -71,6 +71,11 @@ class User extends Authenticatable
         return in_array($this->role, ['admin', 'plp', 'kepala_lab'], true);
     }
 
+    public function canAccessFines(): bool
+    {
+        return in_array($this->role, ['admin', 'plp', 'kepala_lab', 'bendahara'], true);
+    }
+
     public function isPendingApproval(): bool
     {
         return $this->approval_status === 'pending';

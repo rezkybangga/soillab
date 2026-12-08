@@ -270,12 +270,14 @@ class AnalysisFormBuilder extends Component
             $totalAmount = max(0, $analysisTotal + $chemicalTotal + $this->equipmentFee - $this->discount);
             $existingInvoice = $this->registration->invoice;
             if ($existingInvoice) {
+                $extraFee = (float) $existingInvoice->extra_chemical_fee;
+                $fineFee = (float) $existingInvoice->fine_fee;
                 $existingInvoice->update([
                     'analysis_fee' => $analysisTotal,
                     'chemical_fee' => $chemicalTotal,
                     'equipment_fee' => $this->equipmentFee,
                     'discount' => $this->discount,
-                    'total_amount' => $totalAmount,
+                    'total_amount' => max(0, $analysisTotal + $chemicalTotal + $extraFee + $this->equipmentFee + $fineFee - $this->discount),
                     'notes' => $this->invoiceNotes ?: $existingInvoice->notes,
                 ]);
             } else {

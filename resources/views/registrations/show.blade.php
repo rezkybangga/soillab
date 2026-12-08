@@ -347,18 +347,30 @@
                             <div class="col-md-12">
                                 <input type="text" name="activity" class="form-control form-control-sm" placeholder="Kegiatan yang dilakukan di laboratorium..." required>
                             </div>
-                            <div class="col-md-5">
-                                <input type="text" name="equipment_used" class="form-control form-control-sm" placeholder="Alat yang digunakan">
+                            <div class="col-md-4">
+                                <select name="lab_equipment_id" class="form-select form-select-sm">
+                                    <option value="">-- Pilih Aset Alat Lab --</option>
+                                    @foreach($equipments as $eq)
+                                        <option value="{{ $eq->id }}">[{{ $eq->code }}] {{ $eq->name }} ({{ $eq->conditionLabel() }})</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <select name="equipment_condition" class="form-select form-select-sm">
+                                    <option value="baik">Alat: Baik</option>
+                                    <option value="rusak_ringan">Alat: Rusak Ringan</option>
+                                    <option value="rusak_berat">Alat: Rusak Berat</option>
+                                </select>
                             </div>
                             <div class="col-md-4">
                                 <select name="chemical_id" class="form-select form-select-sm">
-                                    <option value="">-- Bahan Kimia (Opsional) --</option>
+                                    <option value="">-- Tambah Bahan (Opsional) --</option>
                                     @foreach($chemicals as $chem)
                                         <option value="{{ $chem->id }}">{{ $chem->name }} (Stok: {{ $chem->stock_qty }} {{ $chem->unit }})</option>
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-3 d-flex gap-1">
+                            <div class="col-md-2 d-flex gap-1">
                                 <input type="number" step="0.01" name="chemical_qty_used" class="form-control form-control-sm" placeholder="Qty">
                                 <button type="submit" class="btn btn-sm btn-soil text-nowrap">Catat</button>
                             </div>
@@ -382,10 +394,13 @@
                                     <td class="text-nowrap">{{ $log->log_date->format('d/m/Y') }}<br><span class="text-muted">{{ $log->check_in_time }} - {{ $log->check_out_time ?? '...' }}</span></td>
                                     <td>{{ $log->activity }}</td>
                                     <td>
-                                        <div>{{ $log->equipment_used ?? '-' }}</div>
+                                        <div>{{ $log->equipment ? ('[' . $log->equipment->code . '] ' . $log->equipment->name) : ($log->equipment_used ?? '-') }}</div>
                                         @if($log->chemical)
                                             <span class="badge bg-info text-dark">{{ $log->chemical->name }}: {{ $log->chemical_qty_used }} {{ $log->chemical->unit }}</span>
                                         @endif
+                                        @foreach($log->extraChemicals as $ex)
+                                            <span class="badge bg-primary">+ {{ $ex->chemical?->name }} ({{ $ex->quantity }} {{ $ex->unit }})</span>
+                                        @endforeach
                                     </td>
                                     <td>
                                         @if($log->plp_verified_at)

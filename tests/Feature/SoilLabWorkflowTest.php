@@ -7,8 +7,10 @@ use App\Livewire\ChemicalInventoryTable;
 use App\Models\AnalysisParameter;
 use App\Models\Chemical;
 use App\Models\ClearanceForm;
+use App\Models\EquipmentFine;
 use App\Models\EquipmentReport;
 use App\Models\Invoice;
+use App\Models\LabEquipment;
 use App\Models\LabLogbook;
 use App\Models\LabRegistration;
 use App\Models\User;
@@ -480,5 +482,124 @@ class SoilLabWorkflowTest extends TestCase
             'profile_photo' => UploadedFile::fake()->image('mhs_pic.png', 250, 250),
         ])->assertRedirect();
         $this->assertNotNull($mhs->fresh()->profile_photo);
+    }
+
+    public function test_equipment_assets_and_logbook_dropdown_with_extra_chemicals_auto_updates_invoice(): void
+    {
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $mhs2 = User::where('username', 'mahasiswa2')->firstOrFail();
+
+        // PLP menambahkan aset alat lab baru
+        $this->actingAs($plp)->post('/equipments', [
+            'code' => 'ALT-TEST-09',
+            'name' => 'Flame Photometer Digital',
+            'category' => 'Instrumen Kimia',
+            'quantity' => 2,
+            'available_qty' => 2,
+            'condition' => 'baik',
+            'location' => 'Meja C2',
+            'replacement_cost' => 3500000,
+        ])->assertRedirect('/equipments');
+
+        $eq = LabEquipment::where('code', 'ALT-TEST-09')->firstOrFail();
+
+        // Mahasiswa melihat halaman logbook (ada dropdown aset alat & bahan FORM Analisis otomatis)
+        $reg2 = LabRegistration::where('registration_code', 'SL-2026-0002')->firstOrFail();
+        $initialInvoiceTotal = (float) $reg2->invoice->total_amount;
+
+        $this->actingAs($mhs2)->get('/logbooks')->assertOk()
+            ->assertSee('ALT-TEST-09')
+            ->assertSee('+ Tambah Bahan');
+
+        // Mahasiswa mengisi logbook dengan memilih aset alat + kondisi + tambahan bahan (+)
+        $chem = Chemical::where('code', 'CHM-001')->firstOrFail();
+        $initialStock = (float) $chem->stock_qty;
+
+        $this->actingAs($mhs2)->post('/logbooks', [
+            'lab_registration_id' => $reg2->id,
+            'log_date' => now()->toDateString(),
+            'check_in_time' => '10:00',
+            'check_out_time' => '12:00',
+            'activity' => 'Pengukuran kalium tambahan',
+            'lab_equipment_id' => $eq->id,
+            'equipment_condition' => 'baik',
+            'lab_condition' => 'Bersih & Rapi',
+            'extra_chemicals' => [
+                ['chemical_id' => $chem->id, 'quantity' => 100],
+            ],
+        ])->assertRedirect();
+
+        $chem->refresh();
+        $this->assertEquals($initialStock - 100, (float) $chem->stock_qty);
+
+        $expectedExtraFee = 100 * (float) $chem->unit_price;
+        $invoice = $reg2->invoice->fresh();
+        $this->assertEquals($expectedExtraFee, (float) $invoice->extra_chemical_fee);
+        $this->assertEquals($initialInvoiceTotal + $expectedExtraFee, (float) $invoice->total_amount);
+
+        // Invoice Web & PDF menampilkan nama, NIM, prodi, universitas, tambahan bahan, & TTD mahasiswa
+        $this->actingAs($mhs2)->get("/invoices/{$invoice->id}")
+            ->assertOk()
+            ->assertSee($reg2->student_name)
+            ->assertSee($reg2->student_nim)
+            ->assertSee($reg2->university)
+            ->assertSee('Mahasiswa Yang Bersangkutan')
+            ->assertSee($chem->name);
+
+        $this->actingAs($mhs2)->get("/invoices/{$invoice->id}/pdf")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_equipment_fines_access_control_and_invoice_dashboard_sync(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $kps = User::where('username', 'kps')->firstOrFail();
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $kalab = User::where('username', 'kalab')->firstOrFail();
+        $bendahara = User::where('username', 'bendahara')->firstOrFail();
+        $admin = User::where('username', 'admin')->firstOrFail();
+
+        // Mahasiswa & KPS tidak dapat mengakses menu denda
+        $this->actingAs($mhs)->get('/fines')->assertForbidden();
+        $this->actingAs($kps)->get('/fines')->assertForbidden();
+        $this->actingAs($mhs)->get('/dashboard')->assertOk()->assertDontSee('Kelola Denda Alat');
+
+        // PLP, Kepala Lab, Bendahara, Admin bisa mengakses /fines
+        $this->actingAs($plp)->get('/fines')->assertOk();
+        $this->actingAs($kalab)->get('/fines')->assertOk();
+        $this->actingAs($bendahara)->get('/fines')->assertOk();
+        $this->actingAs($admin)->get('/fines')->assertOk();
+
+        // PLP membebankan denda kerusakan alat ke SL-2026-0002
+        $reg2 = LabRegistration::where('registration_code', 'SL-2026-0002')->firstOrFail();
+        $eq = LabEquipment::firstOrFail();
+        $beforeTotal = (float) $reg2->invoice->total_amount;
+
+        $this->actingAs($plp)->post('/fines', [
+            'lab_registration_id' => $reg2->id,
+            'lab_equipment_id' => $eq->id,
+            'damage_level' => 'rusak_ringan',
+            'description' => 'Elektroda retak saat digunakan',
+            'amount' => 250000,
+        ])->assertRedirect('/fines');
+
+        $fine = EquipmentFine::where('lab_registration_id', $reg2->id)->firstOrFail();
+        $this->assertEquals(250000, (float) $fine->amount);
+        $this->assertEquals(250000, (float) $reg2->invoice->fresh()->fine_fee);
+        $this->assertEquals($beforeTotal + 250000, (float) $reg2->invoice->fresh()->total_amount);
+
+        // Dashboard menampilkan total denda
+        $this->actingAs($admin)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Total Denda Kerusakan Alat Lab')
+            ->assertSee('250.000');
+
+        // Bendahara melunasi denda
+        $this->actingAs($bendahara)->post("/fines/{$fine->id}/mark-paid", [
+            'payment_method' => 'Tunai Bendahara Prodi',
+        ])->assertRedirect('/fines');
+
+        $this->assertSame('paid', $fine->fresh()->status);
     }
 }

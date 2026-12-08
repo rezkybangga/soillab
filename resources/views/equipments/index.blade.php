@@ -1,0 +1,204 @@
+@extends('layouts.app')
+
+@section('title', 'Aset Alat Lab')
+@section('header_title', 'Master Aset Alat Laboratorium Ilmu Tanah')
+@section('header_subtitle', 'Daftar peralatan yang tersedia di lab beserta kondisi dan nilai penggantiannya')
+
+@section('content')
+@php $canManage = auth()->user()?->canManageLabData(); @endphp
+
+@if($canManage)
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-plus-circle text-success me-2"></i>Tambah Aset Alat Laboratorium</div>
+    <div class="card-body">
+        <form method="POST" action="{{ route('equipments.store') }}" class="row g-2 align-items-end">
+            @csrf
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Kode Alat</label>
+                <input type="text" name="code" class="form-control form-control-sm" placeholder="ALT-01" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Nama Peralatan</label>
+                <input type="text" name="name" class="form-control form-control-sm" placeholder="Contoh: Spektrofotometer UV-Vis" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Kategori</label>
+                <input type="text" name="category" class="form-control form-control-sm" value="Instrumen Analitik" required>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Total</label>
+                <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="1" required>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Tersedia</label>
+                <input type="number" min="0" name="available_qty" class="form-control form-control-sm" value="1" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Kondisi Saat Ini</label>
+                <select name="condition" class="form-select form-select-sm" required>
+                    @foreach($conditions as $key => $label)
+                        <option value="{{ $key }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Lokasi Penyimpanan</label>
+                <input type="text" name="location" class="form-control form-control-sm" placeholder="Meja Instrumen A1">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Nilai Penggantian / Denda (Rp)</label>
+                <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="500000" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Catatan</label>
+                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Keterangan kalibrasi/kelengkapan">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-soil w-100 fw-bold">
+                    <i class="bi bi-plus-lg me-1"></i> Simpan Alat
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="{{ request('search') }}" class="form-control form-control-sm" placeholder="Cari kode, nama alat, kategori, atau lokasi...">
+            </div>
+            <div class="col-md-4">
+                <select name="condition" class="form-select form-select-sm">
+                    <option value="">-- Semua Kondisi --</option>
+                    @foreach($conditions as $key => $label)
+                        <option value="{{ $key }}" {{ request('condition') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-outline-success w-100">Filter</button>
+                <a href="{{ route('equipments.index') }}" class="btn btn-sm btn-light border">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Kode</th>
+                    <th>Nama Alat &amp; Kategori</th>
+                    <th>Stok / Tersedia</th>
+                    <th>Kondisi</th>
+                    <th>Lokasi</th>
+                    <th>Nilai Penggantian</th>
+                    @if($canManage)
+                        <th class="text-end">Aksi</th>
+                    @endif
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($equipments as $eq)
+                    <tr>
+                        <td class="font-mono fw-bold text-success">{{ $eq->code }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ $eq->name }}</div>
+                            <small class="text-muted">{{ $eq->category }}</small>
+                        </td>
+                        <td><strong>{{ $eq->available_qty }}</strong> / {{ $eq->quantity }} unit</td>
+                        <td><span class="badge bg-{{ $eq->conditionBadge() }}">{{ $eq->conditionLabel() }}</span></td>
+                        <td>{{ $eq->location ?? '-' }}</td>
+                        <td class="font-mono">Rp {{ number_format((float)$eq->replacement_cost, 0, ',', '.') }}</td>
+                        @if($canManage)
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0" data-bs-toggle="modal" data-bs-target="#editEqModal{{ $eq->id }}">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <form method="POST" action="{{ route('equipments.destroy', $eq) }}" class="d-inline" onsubmit="return confirm('Hapus aset alat {{ $eq->name }}?')">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="text-center text-muted py-4">Belum ada data aset alat laboratorium.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if($equipments->hasPages())
+        <div class="card-footer bg-white">{{ $equipments->links() }}</div>
+    @endif
+</div>
+
+@if($canManage)
+    @foreach($equipments as $eq)
+        <div class="modal fade" id="editEqModal{{ $eq->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form method="POST" action="{{ route('equipments.update', $eq) }}">
+                        @csrf @method('PUT')
+                        <div class="modal-header">
+                            <h6 class="modal-title fw-bold">Edit Aset Alat: {{ $eq->code }}</h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Kode</label>
+                                    <input type="text" name="code" class="form-control form-control-sm" value="{{ $eq->code }}" required>
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label small fw-semibold">Nama Alat</label>
+                                    <input type="text" name="name" class="form-control form-control-sm" value="{{ $eq->name }}" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold">Kategori</label>
+                                    <input type="text" name="category" class="form-control form-control-sm" value="{{ $eq->category }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Total Unit</label>
+                                    <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="{{ $eq->quantity }}" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold">Tersedia</label>
+                                    <input type="number" min="0" name="available_qty" class="form-control form-control-sm" value="{{ $eq->available_qty }}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Kondisi</label>
+                                    <select name="condition" class="form-select form-select-sm" required>
+                                        @foreach($conditions as $key => $label)
+                                            <option value="{{ $key }}" {{ $eq->condition === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Lokasi</label>
+                                    <input type="text" name="location" class="form-control form-control-sm" value="{{ $eq->location }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold">Nilai Penggantian / Denda (Rp)</label>
+                                    <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="{{ (float)$eq->replacement_cost }}" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">Catatan</label>
+                                    <textarea name="notes" rows="2" class="form-control form-control-sm">{{ $eq->notes }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-sm btn-primary fw-bold">Simpan Perubahan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    @endforeach
+@endif
+@endsection

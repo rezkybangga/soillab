@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AnalysisChemicalItem;
 use App\Models\AnalysisFormItem;
 use App\Models\AnalysisParameter;
 use App\Models\Chemical;
@@ -9,6 +10,7 @@ use App\Models\ChemicalStockLog;
 use App\Models\ClearanceForm;
 use App\Models\EquipmentReport;
 use App\Models\Invoice;
+use App\Models\LabEquipment;
 use App\Models\LabLogbook;
 use App\Models\LabRegistration;
 use App\Models\User;
@@ -171,6 +173,21 @@ class DatabaseSeeder extends Seeder
                     'notes' => 'Stok awal inventaris Laboratorium Ilmu Tanah',
                 ]);
             }
+        }
+
+        // Master Aset Alat Laboratorium
+        $equipments = [
+            ['code' => 'ALT-PH-01', 'name' => 'pH Meter Digital Hanna HI-2211', 'category' => 'Instrumen Elektrometri', 'quantity' => 3, 'available_qty' => 3, 'condition' => 'baik', 'location' => 'Meja Instrumen A1', 'replacement_cost' => 4500000],
+            ['code' => 'ALT-SPK-01', 'name' => 'Spektrofotometer UV-Vis Shimadzu', 'category' => 'Instrumen Optik', 'quantity' => 1, 'available_qty' => 1, 'condition' => 'baik', 'location' => 'Ruang Instrumen B1', 'replacement_cost' => 15000000],
+            ['code' => 'ALT-KJD-01', 'name' => 'Unit Destruksi & Destilasi Kjeldahl', 'category' => 'Alat Analisis Nitrogen', 'quantity' => 2, 'available_qty' => 2, 'condition' => 'baik', 'location' => 'Ruang Asam C1', 'replacement_cost' => 8500000],
+            ['code' => 'ALT-NRC-01', 'name' => 'Neraca Analitik Ketelitian 0.1 mg', 'category' => 'Timbangan Presisi', 'quantity' => 4, 'available_qty' => 4, 'condition' => 'baik', 'location' => 'Ruang Timbang D1', 'replacement_cost' => 6000000],
+            ['code' => 'ALT-SHK-01', 'name' => 'Orbital / Reciprocal Shaker Mekanik', 'category' => 'Alat Ekstraksi', 'quantity' => 2, 'available_qty' => 2, 'condition' => 'baik', 'location' => 'Meja Ekstraksi E1', 'replacement_cost' => 5200000],
+            ['code' => 'ALT-OVN-01', 'name' => 'Oven Pengering Memmert 105°C', 'category' => 'Alat Fisika Tanah', 'quantity' => 2, 'available_qty' => 2, 'condition' => 'baik', 'location' => 'Ruang Fisika F1', 'replacement_cost' => 7500000],
+            ['code' => 'ALT-AYK-01', 'name' => 'Set Ayakan Tanah 2 mm & 0.5 mm', 'category' => 'Alat Preparasi', 'quantity' => 6, 'available_qty' => 6, 'condition' => 'baik', 'location' => 'Ruang Preparasi G1', 'replacement_cost' => 750000],
+            ['code' => 'ALT-BRT-01', 'name' => 'Buret Kaca 50 mL & Erlenmeyer Set', 'category' => 'Alat Gelas Titrasi', 'quantity' => 10, 'available_qty' => 9, 'condition' => 'rusak_ringan', 'location' => 'Lemari Alat Gelas H1', 'replacement_cost' => 350000],
+        ];
+        foreach ($equipments as $eq) {
+            LabEquipment::updateOrCreate(['code' => $eq['code']], $eq);
         }
 
         // 1. Registrasi Selesai Penuh (Full Workflow Completed)
@@ -380,6 +397,25 @@ class DatabaseSeeder extends Seeder
                 'sample_quantity' => 8,
                 'unit_price' => 110000,
                 'subtotal' => 880000,
+            ]);
+        }
+
+        if ($reg2->chemicalItems()->count() === 0) {
+            AnalysisChemicalItem::create([
+                'lab_registration_id' => $reg2->id,
+                'chemical_id' => $chemModels['CHM-006']->id,
+                'quantity' => 20,
+                'unit' => $chemModels['CHM-006']->unit,
+                'unit_price' => $chemModels['CHM-006']->unit_price,
+                'subtotal' => 20 * (float) $chemModels['CHM-006']->unit_price,
+            ]);
+            AnalysisChemicalItem::create([
+                'lab_registration_id' => $reg2->id,
+                'chemical_id' => $chemModels['CHM-004']->id,
+                'quantity' => 25,
+                'unit' => $chemModels['CHM-004']->unit,
+                'unit_price' => $chemModels['CHM-004']->unit_price,
+                'subtotal' => 25 * (float) $chemModels['CHM-004']->unit_price,
             ]);
         }
 
