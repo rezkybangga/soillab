@@ -14,7 +14,7 @@
         box-shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.14);
     }
     .profile-hero-banner {
-        height: 112px;
+        height: 74px;
         background: linear-gradient(135deg, #06281c 0%, #0f563b 55%, #198754 100%);
         position: relative;
         overflow: hidden;
@@ -26,11 +26,6 @@
         background-image: radial-gradient(circle at 85% 25%, rgba(255, 255, 255, 0.16) 0%, transparent 45%),
                           repeating-radial-gradient(circle at 12% 110%, transparent 0, transparent 22px, rgba(255, 255, 255, 0.06) 23px, transparent 24px);
         pointer-events: none;
-    }
-    .profile-hero-avatar-wrap {
-        margin-top: -54px;
-        position: relative;
-        z-index: 2;
     }
     .profile-photo-trigger {
         cursor: pointer;
@@ -104,43 +99,24 @@
 <!-- Kartu Hero Profil Modern -->
 <div class="profile-hero-card mb-4 animate-rise">
     <div class="profile-hero-banner"></div>
-    <div class="px-4 pb-4">
-        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
-            <div class="d-flex flex-wrap align-items-end gap-3">
-                <div class="profile-hero-avatar-wrap">
-                    <div class="profile-photo-trigger" role="button" data-bs-toggle="modal" data-bs-target="#photoProfileModal" title="Klik foto untuk ganti atau hapus foto">
-                        @if($user->hasProfilePhoto())
-                            <img src="{{ $user->profilePhotoUrl() }}" alt="{{ $user->name }}"
-                                class="rounded-circle bg-white p-1 shadow border border-2 border-success object-fit-cover"
-                                style="width: 108px; height: 108px;">
-                        @else
-                            <div class="rounded-circle bg-success bg-gradient text-white d-flex align-items-center justify-content-center shadow border border-4 border-white fw-bold"
-                                style="width: 108px; height: 108px; font-size: 2.25rem;">
-                                {{ $user->initials() }}
-                            </div>
-                        @endif
-                        <span class="profile-photo-cam-badge" style="width: 30px; height: 30px; font-size: 0.78rem;">
-                            <i class="bi bi-camera-fill"></i>
-                        </span>
-                    </div>
+    <div class="px-4 py-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h4 class="fw-bold mb-0 text-dark">{{ $user->name }}</h4>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">{{ $user->roleLabel() }}</span>
+                    <span class="badge {{ $user->is_active ? 'bg-success text-white' : 'bg-secondary text-white' }}">
+                        {{ $user->is_active ? 'Akun Aktif' : 'Nonaktif' }}
+                    </span>
                 </div>
-                <div class="pt-2">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        <h4 class="fw-bold mb-0 text-dark">{{ $user->name }}</h4>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ $user->roleLabel() }}</span>
-                        <span class="badge {{ $user->is_active ? 'bg-success text-white' : 'bg-secondary text-white' }}">
-                            {{ $user->is_active ? 'Akun Aktif' : 'Nonaktif' }}
-                        </span>
-                    </div>
-                    <div class="small text-muted">
-                        <i class="bi bi-building me-1"></i>{{ $user->university }} &bull; {{ $user->prodi }}
-                        <span class="mx-1">&middot;</span>
-                        <span class="font-mono">{{ '@' . $user->username }}</span>
-                    </div>
+                <div class="small text-muted">
+                    <i class="bi bi-building me-1"></i>{{ $user->university }} &bull; {{ $user->prodi }}
+                    <span class="mx-1">&middot;</span>
+                    <span class="font-mono">{{ '@' . $user->username }}</span>
                 </div>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 pt-2">
+            <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-soil btn-sm fw-bold px-3" data-bs-toggle="modal" data-bs-target="#editProfileModal">
                     <i class="bi bi-pencil-square me-1"></i> Edit Profil
                 </button>
