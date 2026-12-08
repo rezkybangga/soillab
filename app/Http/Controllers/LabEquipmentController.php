@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LabEquipment;
 use App\Services\ActivityNoteService;
+use App\Services\ProfilePhotoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,7 +53,17 @@ class LabEquipmentController extends Controller
             'location' => ['nullable', 'string', 'max:150'],
             'replacement_cost' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'photo.image' => 'File foto alat harus berupa gambar (JPG, PNG, atau WEBP).',
+            'photo.max' => 'Ukuran foto alat maksimal 2 MB.',
         ]);
+
+        if ($request->hasFile('photo')) {
+            $data['photo'] = ProfilePhotoService::processEquipmentPhoto($request->file('photo')) ?: null;
+        } else {
+            unset($data['photo']);
+        }
 
         $equipment = LabEquipment::create($data);
 
@@ -84,7 +95,21 @@ class LabEquipmentController extends Controller
             'location' => ['nullable', 'string', 'max:150'],
             'replacement_cost' => ['required', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_photo' => ['nullable', 'boolean'],
+        ], [
+            'photo.image' => 'File foto alat harus berupa gambar (JPG, PNG, atau WEBP).',
+            'photo.max' => 'Ukuran foto alat maksimal 2 MB.',
         ]);
+
+        if ($request->hasFile('photo')) {
+            $data['photo'] = ProfilePhotoService::processEquipmentPhoto($request->file('photo')) ?: $equipment->photo;
+        } elseif ($request->boolean('remove_photo')) {
+            $data['photo'] = null;
+        } else {
+            unset($data['photo']);
+        }
+        unset($data['remove_photo']);
 
         $equipment->update($data);
 

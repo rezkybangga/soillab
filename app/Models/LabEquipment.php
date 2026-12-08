@@ -29,6 +29,7 @@ class LabEquipment extends Model
         'location',
         'replacement_cost',
         'notes',
+        'photo',
     ];
 
     protected function casts(): array
@@ -43,6 +44,11 @@ class LabEquipment extends Model
     public function conditionLabel(): string
     {
         return self::CONDITIONS[$this->condition] ?? ucfirst((string) $this->condition);
+    }
+
+    public function hasPhoto(): bool
+    {
+        return !empty($this->photo);
     }
 
     public function conditionBadge(): string

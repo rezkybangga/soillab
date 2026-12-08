@@ -52,4 +52,52 @@ class ProfilePhotoService
         $mime = $file->getMimeType() ?: 'image/jpeg';
         return 'data:' . $mime . ';base64,' . base64_encode($raw);
     }
+
+    /**
+     * Resize uploaded equipment photo preserving aspect ratio up to 640px max side,
+     * returning a compact JPEG data URI safe for database persistence.
+     */
+    public static function processEquipmentPhoto(UploadedFile $file): string
+    {
+        $raw = @file_get_contents($file->getRealPath());
+        if ($raw === false) {
+            return '';
+        }
+
+        if (function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $src = @imagecreatefromstring($raw);
+            if ($src !== false) {
+                $srcW = max(1, imagesx($src));
+                $srcH = max(1, imagesy($src));
+                $maxSide = max($srcW, $srcH);
+                $scale = $maxSide > 640 ? (640 / $maxSide) : 1.0;
+
+                $dstW = max(1, (int) round($srcW * $scale));
+                $dstH = max(1, (int) round($srcH * $scale));
+                $dst = imagecreatetruecolor($dstW, $dstH);
+
+                if ($dst !== false) {
+                    $white = imagecolorallocate($dst, 255, 255, 255);
+                    imagefill($dst, 0, 0, $white);
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $dstW, $dstH, $srcW, $srcH);
+
+                    ob_start();
+                    imagejpeg($dst, null, 82);
+                    $jpegBytes = ob_get_clean();
+
+                    imagedestroy($dst);
+                    imagedestroy($src);
+
+                    if (is_string($jpegBytes) && $jpegBytes !== '') {
+                        return 'data:image/jpeg;base64,' . base64_encode($jpegBytes);
+                    }
+                } else {
+                    imagedestroy($src);
+                }
+            }
+        }
+
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
 }

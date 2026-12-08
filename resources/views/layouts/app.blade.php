@@ -219,9 +219,11 @@
 
         <nav class="soillab-nav nav flex-column flex-grow-1 pb-3 overflow-auto">
             <div class="sidebar-section">Utama</div>
+            @if($user && $user->isStaff())
             <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                 <i class="bi bi-grid-1x2-fill"></i> Dashboard
             </a>
+            @endif
             <a class="nav-link {{ request()->routeIs('calendar.*') ? 'active' : '' }}" href="{{ route('calendar.index') }}">
                 <i class="bi bi-calendar-week-fill"></i> Kalender Lab
             </a>
@@ -254,16 +256,20 @@
                 <i class="bi bi-patch-check-fill"></i> Bebas Tanggungan
             </a>
 
-            <div class="sidebar-section">Inventaris & Tarif</div>
+            <div class="sidebar-section">{{ ($user && $user->isStaff()) ? 'Inventaris & Tarif' : 'Inventaris Lab' }}</div>
+            @if($user && $user->isStaff())
             <a class="nav-link {{ request()->routeIs('chemicals.*') ? 'active' : '' }}" href="{{ route('chemicals.index') }}">
                 <i class="bi bi-flask"></i> Stok Bahan Kimia
             </a>
+            @endif
             <a class="nav-link {{ request()->routeIs('equipments.*') ? 'active' : '' }}" href="{{ route('equipments.index') }}">
                 <i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab
             </a>
+            @if($user && $user->isStaff())
             <a class="nav-link {{ request()->routeIs('parameters.*') ? 'active' : '' }}" href="{{ route('parameters.index') }}">
                 <i class="bi bi-sliders"></i> Parameter & Tarif Uji
             </a>
+            @endif
 
             <div class="sidebar-section">Sistem & Catatan</div>
             <a class="nav-link {{ request()->routeIs('notes.*') ? 'active' : '' }}" href="{{ route('notes.index') }}">
@@ -426,7 +432,9 @@
     </div>
     <div class="offcanvas-body p-0">
         <nav class="soillab-nav nav flex-column py-2">
+            @if($user && $user->isStaff())
             <a class="nav-link" href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+            @endif
             <a class="nav-link" href="{{ route('calendar.index') }}"><i class="bi bi-calendar-week-fill"></i> Kalender Lab</a>
             <a class="nav-link" href="{{ route('profile.edit') }}"><i class="bi bi-person-circle"></i> Profil Saya</a>
             <a class="nav-link" href="{{ route('registrations.index') }}"><i class="bi bi-journal-check"></i> Daftar & Analisa</a>
@@ -437,9 +445,13 @@
             <a class="nav-link" href="{{ route('fines.index') }}"><i class="bi bi-hammer"></i> Denda Alat</a>
             @endif
             <a class="nav-link" href="{{ route('clearance.index') }}"><i class="bi bi-patch-check-fill"></i> Bebas Tanggungan</a>
+            @if($user && $user->isStaff())
             <a class="nav-link" href="{{ route('chemicals.index') }}"><i class="bi bi-flask"></i> Stok Bahan Kimia</a>
+            @endif
             <a class="nav-link" href="{{ route('equipments.index') }}"><i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab</a>
+            @if($user && $user->isStaff())
             <a class="nav-link" href="{{ route('parameters.index') }}"><i class="bi bi-sliders"></i> Parameter & Tarif</a>
+            @endif
             <a class="nav-link" href="{{ route('notes.index') }}"><i class="bi bi-sticky-fill"></i> Catatan Pengguna</a>
             @if($user && $user->canManageLabData())
             <a class="nav-link" href="{{ route('users.index') }}">

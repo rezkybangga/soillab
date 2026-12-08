@@ -251,6 +251,7 @@ CREATE TABLE IF NOT EXISTS `lab_equipments` (
   `location` varchar(150) DEFAULT NULL,
   `replacement_cost` decimal(14,2) NOT NULL DEFAULT 0.00,
   `notes` text,
+  `photo` mediumtext,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -451,7 +452,8 @@ INSERT IGNORE INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (4, '2026_01_01_000001_create_soillab_tables', 1),
 (5, '2026_01_02_000001_add_v2_soillab_features', 2),
 (6, '2026_01_03_000001_add_profile_photo_to_users_table', 3),
-(7, '2026_01_04_000001_add_v4_assets_logbook_fines', 4);
+(7, '2026_01_04_000001_add_v4_assets_logbook_fines', 4),
+(8, '2026_01_05_000001_add_photo_to_lab_equipments_table', 5);
 
 INSERT INTO `users` (`id`, `name`, `username`, `email`, `role`, `nim_nip`, `prodi`, `phone`, `is_active`, `password`, `created_at`, `updated_at`) VALUES
 (1, 'Administrator SoilLab', 'admin', 'admin@soillab.id', 'admin', '198501012010011001', 'Ilmu Tanah', '081200000001', 1, '$2y$12$3.OoxGwLrIomoMcs6HwR4.TW58hMRVhVcLwpu0GJPw/Y0pvV4Xgke', NOW(), NOW()),

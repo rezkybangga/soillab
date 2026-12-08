@@ -28,6 +28,13 @@ class ChemicalInventoryTable extends Component
 
     protected $paginationTheme = 'bootstrap';
 
+    public function mount(): void
+    {
+        if (!Auth::user()?->isStaff()) {
+            abort(403, 'Menu Stok Bahan Kimia tidak dapat diakses oleh Mahasiswa.');
+        }
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();

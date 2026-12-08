@@ -17,6 +17,10 @@ class ChemicalController extends Controller
 {
     public function index(): View
     {
+        if (!Auth::user()?->isStaff()) {
+            abort(403, 'Menu Stok Bahan Kimia tidak dapat diakses oleh Mahasiswa.');
+        }
+
         return view('chemicals.index');
     }
 
@@ -125,12 +129,20 @@ class ChemicalController extends Controller
 
     public function logs(): View
     {
+        if (!Auth::user()?->isStaff()) {
+            abort(403, 'Menu Stok Bahan Kimia tidak dapat diakses oleh Mahasiswa.');
+        }
+
         $logs = ChemicalStockLog::with(['chemical', 'user'])->latest()->paginate(20);
         return view('chemicals.logs', compact('logs'));
     }
 
     public function exportExcel()
     {
+        if (!Auth::user()?->isStaff()) {
+            abort(403, 'Menu Stok Bahan Kimia tidak dapat diakses oleh Mahasiswa.');
+        }
+
         return Excel::download(new ChemicalsExport(), 'stok-bahan-kimia-soillab-' . date('Ymd') . '.xlsx');
     }
 }

@@ -66,7 +66,9 @@ class AuthController extends Controller
             $user->id
         );
 
-        return redirect()->intended(route('dashboard'));
+        $defaultHome = $user->isStaff() ? route('dashboard') : route('calendar.index');
+
+        return redirect()->intended($defaultHome);
     }
 
     public function showRegister(): View

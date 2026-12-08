@@ -319,11 +319,11 @@ class SoilLabWorkflowTest extends TestCase
         $this->assertSame('approved', $newUser->approval_status);
         $this->assertTrue($newUser->is_active);
 
-        // Setelah di-approve -> mahasiswa bisa login
+        // Setelah di-approve -> mahasiswa bisa login dan diarahkan ke Kalender Lab (bukan Dashboard)
         $this->post('/login', [
             'login' => 'bima_ugm',
             'password' => 'rahasia123',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/calendar');
         $this->assertAuthenticatedAs($newUser);
     }
 
@@ -333,16 +333,17 @@ class SoilLabWorkflowTest extends TestCase
         $plp = User::where('username', 'plp')->firstOrFail();
         $chem = Chemical::firstOrFail();
 
-        // Mahasiswa hanya bisa view
-        $this->actingAs($mhs)->get('/chemicals')->assertOk()
-            ->assertSee('Mode Lihat Stok (Mahasiswa)')
-            ->assertDontSee('Tambah Bahan');
+        // Mahasiswa tidak dapat mengakses menu Stok Bahan Kimia (halaman maupun mutasi)
+        $this->actingAs($mhs)->get('/chemicals')->assertForbidden();
+        $this->actingAs($mhs)->get('/chemicals/logs')->assertForbidden();
+        $this->actingAs($mhs)->get('/chemicals/export/excel')->assertForbidden();
         $this->actingAs($mhs)->get('/chemicals/create')->assertForbidden();
         $this->actingAs($mhs)->post('/chemicals', ['code' => 'X1'])->assertForbidden();
         $this->actingAs($mhs)->get("/chemicals/{$chem->id}/edit")->assertForbidden();
         $this->actingAs($mhs)->delete("/chemicals/{$chem->id}")->assertForbidden();
 
-        // PLP dapat tambah bahan & kurangi stok
+        // PLP dapat mengakses stok, tambah bahan & kurangi stok
+        $this->actingAs($plp)->get('/chemicals')->assertOk();
         $this->actingAs($plp)->post('/chemicals', [
             'code' => 'CHM-PLP-01',
             'name' => 'Reagen PLP Test',
@@ -363,9 +364,8 @@ class SoilLabWorkflowTest extends TestCase
 
         $this->assertEquals(170, (float) $plpChem->fresh()->stock_qty);
 
-        // Mahasiswa tidak bisa mutasi stok via Livewire
+        // Mahasiswa tidak bisa render/mutasi stok via Livewire
         Livewire::actingAs($mhs)->test(ChemicalInventoryTable::class)
-            ->call('openAdjust', $chem->id, 'out')
             ->assertForbidden();
     }
 
@@ -560,10 +560,11 @@ class SoilLabWorkflowTest extends TestCase
         $bendahara = User::where('username', 'bendahara')->firstOrFail();
         $admin = User::where('username', 'admin')->firstOrFail();
 
-        // Mahasiswa & KPS tidak dapat mengakses menu denda
+        // Mahasiswa & KPS tidak dapat mengakses menu denda; mahasiswa tidak mengakses dashboard
         $this->actingAs($mhs)->get('/fines')->assertForbidden();
         $this->actingAs($kps)->get('/fines')->assertForbidden();
-        $this->actingAs($mhs)->get('/dashboard')->assertOk()->assertDontSee('Kelola Denda Alat');
+        $this->actingAs($mhs)->get('/dashboard')->assertRedirect('/calendar');
+        $this->actingAs($mhs)->get('/calendar')->assertOk()->assertDontSee('Denda Alat');
 
         // PLP, Kepala Lab, Bendahara, Admin bisa mengakses /fines
         $this->actingAs($plp)->get('/fines')->assertOk();
@@ -616,5 +617,82 @@ class SoilLabWorkflowTest extends TestCase
         $this->get('/register')
             ->assertOk()
             ->assertSee('/images/logo-unej.png', false);
+    }
+
+    public function test_mahasiswa_hidden_menus_and_blocked_routes(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+
+        $this->actingAs($mhs)->get('/')->assertRedirect('/calendar');
+        $this->actingAs($mhs)->get('/dashboard')->assertRedirect('/calendar');
+        $this->actingAs($mhs)->get('/chemicals')->assertForbidden();
+        $this->actingAs($mhs)->get('/parameters')->assertForbidden();
+
+        $calendarRes = $this->actingAs($mhs)->get('/calendar')->assertOk();
+        $calendarRes->assertSee('Kalender Lab')
+            ->assertSee('Aset Alat Lab')
+            ->assertSee('Laporan Alat')
+            ->assertSee('Catatan Pengguna')
+            ->assertDontSee('Stok Bahan Kimia')
+            ->assertDontSee('Parameter & Tarif Uji')
+            ->assertDontSee('route(\'dashboard\')')
+            ->assertDontSee('href="http://localhost/dashboard"', false);
+    }
+
+    public function test_lab_equipment_photo_upload_update_and_removal(): void
+    {
+        $plp = User::where('username', 'plp')->firstOrFail();
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+        $photo = UploadedFile::fake()->image('alat_foto.png', 240, 180);
+
+        $this->actingAs($plp)->post('/equipments', [
+            'code' => 'ALT-FOTO-01',
+            'name' => 'Spektrofotometer Foto Test',
+            'category' => 'Instrumen Analitik',
+            'quantity' => 2,
+            'available_qty' => 2,
+            'condition' => 'baik',
+            'location' => 'Meja A2',
+            'replacement_cost' => 1250000,
+            'photo' => $photo,
+        ])->assertRedirect('/equipments');
+
+        $eq = LabEquipment::where('code', 'ALT-FOTO-01')->firstOrFail();
+        $this->assertNotNull($eq->photo);
+        $this->assertStringStartsWith('data:image/', $eq->photo);
+
+        $this->actingAs($mhs)->get('/equipments')
+            ->assertOk()
+            ->assertSee('ALT-FOTO-01')
+            ->assertSee('photoEqModal' . $eq->id);
+
+        $this->actingAs($plp)->put("/equipments/{$eq->id}", [
+            'code' => $eq->code,
+            'name' => $eq->name,
+            'category' => $eq->category,
+            'quantity' => $eq->quantity,
+            'available_qty' => $eq->available_qty,
+            'condition' => $eq->condition,
+            'location' => $eq->location,
+            'replacement_cost' => 1250000,
+            'remove_photo' => '1',
+        ])->assertRedirect('/equipments');
+
+        $this->assertNull($eq->fresh()->photo);
+    }
+
+    public function test_notes_and_equipment_reports_render_modal_triggers(): void
+    {
+        $mhs = User::where('username', 'mahasiswa1')->firstOrFail();
+
+        $this->actingAs($mhs)->get('/notes')
+            ->assertOk()
+            ->assertSee('data-bs-target="#createNoteModal"', false)
+            ->assertSee('id="createNoteModal"', false);
+
+        $this->actingAs($mhs)->get('/equipment-reports')
+            ->assertOk()
+            ->assertSee('data-bs-target="#createEquipmentReportModal"', false)
+            ->assertSee('id="createEquipmentReportModal"', false);
     }
 }

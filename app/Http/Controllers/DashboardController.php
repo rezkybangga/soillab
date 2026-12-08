@@ -11,14 +11,18 @@ use App\Models\LabLogbook;
 use App\Models\LabRegistration;
 use App\Models\User;
 use App\Models\UserNote;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
         $user = Auth::user();
+        if (!$user || !$user->isStaff()) {
+            return redirect()->route('calendar.index');
+        }
 
         $regQuery = LabRegistration::query();
         if ($user && $user->role === 'mahasiswa') {

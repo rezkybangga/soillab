@@ -2,7 +2,7 @@
 
 @section('title', 'Aset Alat Lab')
 @section('header_title', 'Master Aset Alat Laboratorium Ilmu Tanah')
-@section('header_subtitle', 'Daftar peralatan yang tersedia di lab beserta kondisi dan nilai penggantiannya')
+@section('header_subtitle', 'Daftar peralatan yang tersedia di lab beserta kondisi, foto dokumentasi, dan nilai penggantiannya')
 
 @section('content')
 @php $canManage = auth()->user()?->canManageLabData(); @endphp
@@ -11,7 +11,7 @@
 <div class="card mb-4">
     <div class="card-header"><i class="bi bi-plus-circle text-success me-2"></i>Tambah Aset Alat Laboratorium</div>
     <div class="card-body">
-        <form method="POST" action="{{ route('equipments.store') }}" class="row g-2 align-items-end">
+        <form method="POST" action="{{ route('equipments.store') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
             @csrf
             <div class="col-md-2">
                 <label class="form-label small fw-semibold">Kode Alat</label>
@@ -41,15 +41,20 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label small fw-semibold">Lokasi Penyimpanan</label>
                 <input type="text" name="location" class="form-control form-control-sm" placeholder="Meja Instrumen A1">
             </div>
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold">Nilai Penggantian / Denda (Rp)</label>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Nilai Penggantian (Rp)</label>
                 <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="500000" required>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Foto Alat (Opsional)</label>
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+                <div class="text-muted" style="font-size: 0.7rem;">JPG/PNG/WEBP, maks 2 MB</div>
+            </div>
+            <div class="col-md-3">
                 <label class="form-label small fw-semibold">Catatan</label>
                 <input type="text" name="notes" class="form-control form-control-sm" placeholder="Keterangan kalibrasi/kelengkapan">
             </div>
@@ -90,6 +95,7 @@
         <table class="table table-hover align-middle mb-0 small">
             <thead>
                 <tr>
+                    <th style="width: 72px;">Foto</th>
                     <th>Kode</th>
                     <th>Nama Alat &amp; Kategori</th>
                     <th>Stok / Tersedia</th>
@@ -104,6 +110,23 @@
             <tbody>
                 @forelse($equipments as $eq)
                     <tr>
+                        <td>
+                            @if($eq->hasPhoto())
+                                <img
+                                    src="{{ $eq->photo }}"
+                                    alt="Foto {{ $eq->name }}"
+                                    class="rounded border object-fit-cover shadow-sm"
+                                    style="width: 56px; height: 56px; cursor: pointer;"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#photoEqModal{{ $eq->id }}"
+                                    title="Klik untuk perbesar foto"
+                                >
+                            @else
+                                <div class="rounded border bg-light d-flex align-items-center justify-content-center text-muted" style="width: 56px; height: 56px;" title="Belum ada foto">
+                                    <i class="bi bi-image fs-5"></i>
+                                </div>
+                            @endif
+                        </td>
                         <td class="font-mono fw-bold text-success">{{ $eq->code }}</td>
                         <td>
                             <div class="fw-semibold">{{ $eq->name }}</div>
@@ -126,7 +149,7 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">Belum ada data aset alat laboratorium.</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted py-4">Belum ada data aset alat laboratorium.</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -136,12 +159,30 @@
     @endif
 </div>
 
+@foreach($equipments as $eq)
+    @if($eq->hasPhoto())
+        <div class="modal fade" id="photoEqModal{{ $eq->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-md">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h6 class="modal-title fw-bold">{{ $eq->code }} &mdash; {{ $eq->name }}</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-center bg-light">
+                        <img src="{{ $eq->photo }}" alt="Foto {{ $eq->name }}" class="img-fluid rounded border shadow-sm" style="max-height: 440px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+@endforeach
+
 @if($canManage)
     @foreach($equipments as $eq)
         <div class="modal fade" id="editEqModal{{ $eq->id }}" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-lg">
                 <div class="modal-content">
-                    <form method="POST" action="{{ route('equipments.update', $eq) }}">
+                    <form method="POST" action="{{ route('equipments.update', $eq) }}" enctype="multipart/form-data">
                         @csrf @method('PUT')
                         <div class="modal-header">
                             <h6 class="modal-title fw-bold">Edit Aset Alat: {{ $eq->code }}</h6>
@@ -184,6 +225,24 @@
                                 <div class="col-md-6">
                                     <label class="form-label small fw-semibold">Nilai Penggantian / Denda (Rp)</label>
                                     <input type="number" min="0" name="replacement_cost" class="form-control form-control-sm" value="{{ (float)$eq->replacement_cost }}" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-semibold">Foto Dokumentasi Alat (Opsional)</label>
+                                    <div class="d-flex flex-wrap align-items-center gap-3">
+                                        @if($eq->hasPhoto())
+                                            <img src="{{ $eq->photo }}" alt="Foto {{ $eq->name }}" class="rounded border object-fit-cover" style="width: 72px; height: 72px;">
+                                        @endif
+                                        <div class="flex-grow-1">
+                                            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+                                            <small class="text-muted">Unggah gambar baru (JPG/PNG/WEBP, maks 2 MB) untuk mengganti foto.</small>
+                                            @if($eq->hasPhoto())
+                                                <div class="form-check mt-1">
+                                                    <input class="form-check-input" type="checkbox" name="remove_photo" value="1" id="removeEqPhoto{{ $eq->id }}">
+                                                    <label class="form-check-label small text-danger" for="removeEqPhoto{{ $eq->id }}">Hapus foto saat ini</label>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label small fw-semibold">Catatan</label>

@@ -7,66 +7,13 @@
 @section('content')
 @php $user = auth()->user(); @endphp
 
-<div class="d-flex justify-content-end mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <button type="button" class="btn btn-soil btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#createEquipmentReportModal">
+        <i class="bi bi-plus-circle me-1"></i> Serahkan Laporan Alat
+    </button>
     <a href="{{ route('equipment-reports.export.excel') }}" class="btn btn-sm btn-outline-success">
         <i class="bi bi-file-earmark-excel me-1"></i> Ekspor Excel
     </a>
-</div>
-
-<div class="card mb-4">
-    <div class="card-header"><i class="bi bi-tools text-warning me-2"></i>Serahkan Laporan Alat Lengkap</div>
-    <div class="card-body">
-        @if($registrations->isEmpty())
-            <div class="alert alert-light border small mb-0">Belum ada permohonan aktif di laboratorium.</div>
-        @else
-            <form method="POST" action="{{ route('equipment-reports.store') }}" class="row g-3">
-                @csrf
-                <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Kode Registrasi Lab</label>
-                    <select name="lab_registration_id" class="form-select form-select-sm" required>
-                        @foreach($registrations as $reg)
-                            <option value="{{ $reg->id }}">{{ $reg->registration_code }} — {{ $reg->student_name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Nama Peralatan</label>
-                    <input type="text" name="equipment_name" class="form-control form-control-sm" placeholder="Contoh: pH Meter, Labu Kjeldahl, Buret" required>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Kode Alat</label>
-                    <input type="text" name="equipment_code" class="form-control form-control-sm" placeholder="ALT-01">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Jumlah</label>
-                    <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="1" required>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Kondisi Sebelum Dipakai</label>
-                    <select name="condition_before" class="form-select form-select-sm">
-                        <option value="baik">Baik / Lengkap</option>
-                        <option value="rusak_ringan">Rusak Ringan</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Kondisi Setelah Selesai</label>
-                    <select name="condition_after" class="form-select form-select-sm">
-                        <option value="baik">Baik / Lengkap</option>
-                        <option value="rusak_ringan">Rusak Ringan</option>
-                        <option value="rusak_berat">Rusak Berat</option>
-                        <option value="hilang">Hilang / Tidak Lengkap</option>
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Catatan Kondisi &amp; Kelengkapan</label>
-                    <input type="text" name="condition_notes" class="form-control form-control-sm" placeholder="Bersih, terkalibrasi, lengkap">
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-soil btn-sm w-100 fw-bold">Kirim Laporan</button>
-                </div>
-            </form>
-        @endif
-    </div>
 </div>
 
 <div class="card">
@@ -132,4 +79,95 @@
         <div class="card-footer bg-white">{{ $reports->links() }}</div>
     @endif
 </div>
+
+<!-- Modal Serahkan Laporan Alat Lengkap -->
+<div class="modal fade" id="createEquipmentReportModal" tabindex="-1" aria-labelledby="createEquipmentReportModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title fw-bold" id="createEquipmentReportModalLabel">
+                    <i class="bi bi-tools text-warning me-2"></i>Serahkan Laporan Alat Lengkap
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            @if($registrations->isEmpty())
+                <div class="modal-body">
+                    <div class="alert alert-light border small mb-0">Belum ada permohonan aktif di laboratorium.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            @else
+                <form method="POST" action="{{ route('equipment-reports.store') }}">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Kode Registrasi Lab</label>
+                                <select name="lab_registration_id" class="form-select form-select-sm" required>
+                                    @foreach($registrations as $reg)
+                                        <option value="{{ $reg->id }}" {{ old('lab_registration_id') == $reg->id ? 'selected' : '' }}>
+                                            {{ $reg->registration_code }} — {{ $reg->student_name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nama Peralatan</label>
+                                <input type="text" name="equipment_name" class="form-control form-control-sm" value="{{ old('equipment_name') }}" placeholder="Contoh: pH Meter, Labu Kjeldahl, Buret" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kode Alat</label>
+                                <input type="text" name="equipment_code" class="form-control form-control-sm" value="{{ old('equipment_code') }}" placeholder="ALT-01">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Jumlah</label>
+                                <input type="number" min="1" name="quantity" class="form-control form-control-sm" value="{{ old('quantity', 1) }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kondisi Sebelum Dipakai</label>
+                                <select name="condition_before" class="form-select form-select-sm">
+                                    <option value="baik" {{ old('condition_before', 'baik') === 'baik' ? 'selected' : '' }}>Baik / Lengkap</option>
+                                    <option value="rusak_ringan" {{ old('condition_before') === 'rusak_ringan' ? 'selected' : '' }}>Rusak Ringan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Kondisi Setelah Selesai</label>
+                                <select name="condition_after" class="form-select form-select-sm">
+                                    <option value="baik" {{ old('condition_after', 'baik') === 'baik' ? 'selected' : '' }}>Baik / Lengkap</option>
+                                    <option value="rusak_ringan" {{ old('condition_after') === 'rusak_ringan' ? 'selected' : '' }}>Rusak Ringan</option>
+                                    <option value="rusak_berat" {{ old('condition_after') === 'rusak_berat' ? 'selected' : '' }}>Rusak Berat</option>
+                                    <option value="hilang" {{ old('condition_after') === 'hilang' ? 'selected' : '' }}>Hilang / Tidak Lengkap</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Catatan Kondisi &amp; Kelengkapan</label>
+                                <input type="text" name="condition_notes" class="form-control form-control-sm" value="{{ old('condition_notes') }}" placeholder="Bersih, terkalibrasi, lengkap">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-soil btn-sm fw-bold">
+                            <i class="bi bi-send me-1"></i> Kirim Laporan
+                        </button>
+                    </div>
+                </form>
+            @endif
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+@if($errors->any())
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('createEquipmentReportModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            new bootstrap.Modal(modalEl).show();
+        }
+    });
+</script>
+@endif
+@endpush

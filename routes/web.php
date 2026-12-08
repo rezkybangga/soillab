@@ -20,9 +20,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return Auth::check()
+    if (!Auth::check()) {
+        return redirect()->route('login');
+    }
+
+    return Auth::user()->isStaff()
         ? redirect()->route('dashboard')
-        : redirect()->route('login');
+        : redirect()->route('calendar.index');
 })->name('home');
 
 Route::middleware('guest')->group(function () {

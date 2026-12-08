@@ -13,6 +13,10 @@ class AnalysisParameterController extends Controller
 {
     public function index(): View
     {
+        if (!Auth::user()?->isStaff()) {
+            abort(403, 'Menu Parameter & Tarif Uji tidak dapat diakses oleh Mahasiswa.');
+        }
+
         $parameters = AnalysisParameter::orderBy('code')->paginate(15);
         return view('parameters.index', compact('parameters'));
     }
