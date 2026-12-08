@@ -77,7 +77,7 @@
 
                 <!-- 2. Bahan Kimia Digunakan (Dari FORM Analisis) -->
                 @if($reg && $reg->chemicalItems->isNotEmpty())
-                <div class="fw-bold small text-primary mb-1"><i class="bi bi-flask me-1"></i>2. Bahan Kimia Digunakan (FORM Analisis)</div>
+                <div class="fw-bold small text-primary mb-1"><i class="bi bi-eyedropper me-1"></i>2. Bahan Kimia Digunakan (FORM Analisis)</div>
                 <div class="table-responsive mb-3">
                     <table class="table table-bordered table-sm small mb-0">
                         <thead>

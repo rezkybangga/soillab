@@ -6,7 +6,7 @@
 
 @section('content')
 <div class="card" style="max-width: 820px;">
-    <div class="card-header"><i class="bi bi-flask text-success me-2"></i>Data Bahan Kimia</div>
+    <div class="card-header"><i class="bi bi-eyedropper text-success me-2"></i>Data Bahan Kimia</div>
     <div class="card-body">
         <form method="POST" action="{{ route('chemicals.store') }}">
             @csrf

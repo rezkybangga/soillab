@@ -66,7 +66,7 @@
         <!-- 2. Pilihan Bahan Kimia dari Stok Menu Bahan Kimia (Otomatis Jumlahkan) -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-flask text-primary me-2"></i>Kebutuhan Bahan Kimia (Dari Menu Stok Bahan Kimia — Hitung Otomatis)</span>
+                <span><i class="bi bi-eyedropper text-primary me-2"></i>Kebutuhan Bahan Kimia (Dari Menu Stok Bahan Kimia — Hitung Otomatis)</span>
                 <button type="button" wire:click="addChemicalRow" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-plus-lg me-1"></i> Tambah Bahan Kimia
                 </button>

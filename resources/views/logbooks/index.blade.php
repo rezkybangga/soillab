@@ -102,7 +102,7 @@
                     <div class="col-12 d-none" id="extraChemWrap">
                         <div class="p-3 rounded-3 border border-primary bg-primary bg-opacity-10">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="fw-bold small text-primary"><i class="bi bi-flask me-1"></i>Tambahan Bahan Kimia Opsional (Otomatis Masuk Invoice)</span>
+                                <span class="fw-bold small text-primary"><i class="bi bi-eyedropper me-1"></i>Tambahan Bahan Kimia Opsional (Otomatis Masuk Invoice)</span>
                                 <span class="badge bg-primary font-mono" id="extraChemTotalBadge">Tambahan: Rp 0</span>
                             </div>
                             <div id="extraChemRows" class="d-flex flex-column gap-2"></div>

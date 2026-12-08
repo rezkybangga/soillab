@@ -259,7 +259,7 @@
             <div class="sidebar-section">{{ ($user && $user->isStaff()) ? 'Inventaris & Tarif' : 'Inventaris Lab' }}</div>
             @if($user && $user->isStaff())
             <a class="nav-link {{ request()->routeIs('chemicals.*') ? 'active' : '' }}" href="{{ route('chemicals.index') }}">
-                <i class="bi bi-flask"></i> Stok Bahan Kimia
+                <i class="bi bi-eyedropper"></i> Stok Bahan Kimia
             </a>
             @endif
             <a class="nav-link {{ request()->routeIs('equipments.*') ? 'active' : '' }}" href="{{ route('equipments.index') }}">
@@ -446,7 +446,7 @@
             @endif
             <a class="nav-link" href="{{ route('clearance.index') }}"><i class="bi bi-patch-check-fill"></i> Bebas Tanggungan</a>
             @if($user && $user->isStaff())
-            <a class="nav-link" href="{{ route('chemicals.index') }}"><i class="bi bi-flask"></i> Stok Bahan Kimia</a>
+            <a class="nav-link" href="{{ route('chemicals.index') }}"><i class="bi bi-eyedropper"></i> Stok Bahan Kimia</a>
             @endif
             <a class="nav-link" href="{{ route('equipments.index') }}"><i class="bi bi-wrench-adjustable-circle"></i> Aset Alat Lab</a>
             @if($user && $user->isStaff())

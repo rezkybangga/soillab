@@ -292,7 +292,7 @@
 
                 @if($registration->chemicalItems->isNotEmpty())
                     <hr>
-                    <div class="fw-bold small text-primary mb-2"><i class="bi bi-flask me-1"></i>Kebutuhan Bahan Kimia Terpilih</div>
+                    <div class="fw-bold small text-primary mb-2"><i class="bi bi-eyedropper me-1"></i>Kebutuhan Bahan Kimia Terpilih</div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm small mb-0">
                             <thead>
